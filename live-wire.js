@@ -1,9 +1,9 @@
-// Two seats. Unordered direct snapshots when available, automatic same-origin
+import {raceEndpoint as endpoint,raceRequest} from './relay.js'
+// Two seats. Unordered direct snapshots when available, automatic server
 // relay if NAT, permissions, captive portals, or browser policy get in the way.
 import {icePath,selectedPath} from './ice-path.js'
 import net from './netcode.json' with {type:'json'}
 const rules=net.circuit
-const endpoint='/api/race'
 const clock=()=>performance.now()
 const noop=()=>{}
 const cadence=1000/rules.relayHz
@@ -13,7 +13,7 @@ export async function request(message,timeout){
   const controller=new AbortController()
   const timer=setTimeout(()=>controller.abort(),timeout)
   try{
-    const res=await fetch(endpoint,{...opt,body:JSON.stringify(message),signal:controller.signal})
+    const res=await raceRequest(message,{...opt,body:JSON.stringify(message),signal:controller.signal})
     const data=await res.json().catch(()=>null)
     if(!res.ok || !data){
       const err=new Error(data?.error || 'Live racing needs the online version of Afterglow.')
@@ -113,7 +113,7 @@ export class CircuitCodec {
 }
 
 export async function openRoom({code,config,onPacket=noop,onStatus=noop}={}){
-  if((location.protocol==='file:'||location.hostname==='adhvik2608.github.io'))throw new Error('Multiplayer needs the Afterglow server. See the GitHub README.')
+  if((location.protocol==='file:'))throw new Error('Multiplayer needs the Afterglow server. See the GitHub README.')
   const host=!code
   if(!host&&!acceptableCode(code))throw new Error('Invalid invitation. Copy the entire race link.')
   const room=await request(host?{action:'create',config}:{action:'join',code:code.toLowerCase()},12000)

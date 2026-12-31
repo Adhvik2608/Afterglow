@@ -13,7 +13,7 @@ Explore Vesper Bay by car or on foot. Race a circuit, take on a heist, stop at a
 | Play immediately | Open the **Play** link above. Try Aurora Reach in landscape on a phone. |
 | Send a friend one file | Download the ZIP, extract it and send **index.html**. The game, models, fonts and radio are embedded. Open it in a desktop browser with hardware acceleration enabled. |
 | Keep an editable copy | Download the ZIP or clone this repository. The source, tests, build tools and multiplayer server are included. |
-| Play together | Use the same server and exchange an invite. GitHub Pages and local files support solo play only. |
+| Play together | [Start a convoy](https://adhvik2608.github.io/Afterglow/?drive=convoy) or [race a friend](https://adhvik2608.github.io/Afterglow/?drive=duel). In a convoy, press **F2** and choose **Copy link**. Send that private link to the other players. |
 
 Progress is stored in the current browser. Moving between a downloaded file, the original site and GitHub Pages does not transfer a save. Keep any existing progress you care about before removing an old installation.
 
@@ -46,9 +46,11 @@ Open [localhost](http://127.0.0.1:9112/) and press Ctrl+C in the terminal to sto
 
 ## Multiplayer
 
-For a quick test, run the local server, open a convoy or duel and paste its invitation into a second browser profile on the same computer. The preview listens on loopback and keeps rooms in memory. Restarting clears preview server data. A localhost invite will not reach a friend on another device.
+The public game uses a [dedicated Supabase service](server/README.md). Friends can play over different networks. WebSockets and HTTPS carry game updates when a direct WebRTC connection is unavailable. No local server or ChatGPT site is needed. The free project can pause after a week of inactivity. The owner can restore it from the Supabase dashboard. Downloaded HTML is for solo play.
 
-For online play, a separate HTTPS host must serve both the page and the room API. The original ChatGPT site can be removed independently of the repository, but that also removes its server.
+For a quick local test, run the local server, open a convoy or duel and paste its invitation into a second browser profile on the same computer. The preview listens on loopback and keeps rooms in memory. Restarting clears preview server data. A localhost invite will not reach a friend on another device.
+
+For your own deployment, follow the [Supabase setup](server/README.md) or run the included same-origin Worker using these steps.
 
 1. Run `npm run export` and `npm run worker` with Bash available. This creates and validates `site/dist/server/index.js`.
 2. On a compatible Workers host, create a D1 database and apply `site/drizzle/0000_rooms.sql` and `site/drizzle/0001_chemical_wasp.sql` in order to the new database.

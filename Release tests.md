@@ -1,10 +1,12 @@
 # GitHub edition · Verification
 
+The GitHub build was tested against the live Supabase service using isolated Chrome profiles on one machine. With direct WebRTC disabled, a convoy exchanged traffic, pedestrians, on-foot positions and weather through WebSockets. A separate HTTPS-only race with simulated delay and drops returned matching scores and finish times. Server checks also covered opposing collision reports, a shop purchase, encrypted backup round trips and deletion. A scripted heist recovered a guest reload and completed six shared objectives with one payout per player. Physical cross-network performance still depends on the players' connections.
+
 372 automated checks passed in the export workspace. Added continuous chassis tests at 36 headings, a thin wall between wheel tracks and a camera obstruction across a cell boundary. Fixed a launch lip regression and rechecked all three ramps. Chrome verified a held driving view after accelerating, manual centering, movement, controls and a co-op heist with guest recovery on the preview backend. The older hosted results below refer to a separate deployment.
 
 # Afterglow V5.1 · Release 26
 
-[Play online](https://adhvik2608.github.io/Afterglow/) · [After Hours](https://adhvik2608.github.io/Afterglow/?drive=afterhours) · [Convoy](http://127.0.0.1:9112/?drive=convoy)
+[Play online](https://adhvik2608.github.io/Afterglow/) · [After Hours](https://adhvik2608.github.io/Afterglow/?drive=afterhours) · [Convoy](https://adhvik2608.github.io/Afterglow/?drive=convoy)
 
 ## Movement and contact
 

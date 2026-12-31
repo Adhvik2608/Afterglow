@@ -1,8 +1,8 @@
 # Afterglow V5.1 · Multiplayer · Release 26
 
-> GitHub edition · The public Pages build and downloaded HTML support solo play. Use the [server instructions](README.md#multiplayer) for online features. Earlier release notes describe the original hosted version.
+> GitHub edition · The [public game](https://adhvik2608.github.io/Afterglow/) supports online multiplayer and encrypted saves through an independent [Supabase server](server/README.md). Downloaded HTML supports solo play. Earlier release notes describe the original hosted version.
 
-[Host a convoy](http://127.0.0.1:9112/?drive=convoy) · [Main game](https://adhvik2608.github.io/Afterglow/)
+[Host a convoy](https://adhvik2608.github.io/Afterglow/?drive=convoy) · [Main game](https://adhvik2608.github.io/Afterglow/)
 
 ## Release 26 · Reconnecting during play
 
@@ -30,7 +30,7 @@ TURN needs a configured provider. The public tests cover direct WebRTC and HTTPS
 
 ## Competition play · Release 21
 
-[Play solo](https://adhvik2608.github.io/Afterglow/?drive=rush) · [Open multiplayer](http://127.0.0.1:9112/?drive=duel) · [Explore Aurora Reach](https://adhvik2608.github.io/Afterglow/?drive=aurora)
+[Play solo](https://adhvik2608.github.io/Afterglow/?drive=rush) · [Open multiplayer](https://adhvik2608.github.io/Afterglow/?drive=duel) · [Explore Aurora Reach](https://adhvik2608.github.io/Afterglow/?drive=aurora)
 
 **For a live demo**, start in landscape, hold gas through the countdown and boost past the first gate. Follow the cyan marker and steer gently. Draft behind a rival on the straights. A car directly ahead yields the strongest tow. Brake before turning and let the suspension settle after a kerb. A perfect gate triggers a firework. After the lap, open **Watch highlight**.
 

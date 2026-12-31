@@ -1,3 +1,4 @@
+import {raceEndpoint} from './relay.js'
 import {relayMotion} from './relay-motion.js'
 import {drawNames} from './convoy-labels.js'
 import {shareCity} from './shared-city.js'
@@ -257,7 +258,7 @@ export function meetWorld(scene,g){
   }
   function result(){
     if(demo)return '59 parked cars + your car. Press P for frame times and draw calls.'
-    if(!seat)return (location.protocol==='file:'||location.hostname==='adhvik2608.github.io')?'Online rooms need the Afterglow server. Local benchmark is available here.':''
+    if(!seat)return (location.protocol==='file:')?'Online rooms need the Afterglow server. Local benchmark is available here.':''
     if(failures)return 'Reconnecting… Local driving remains active.'
     if(coop.active)return count<2?'Waiting for a teammate · send the invite link':count+' / 4 players   ·   '+coop.title+'   ·   '+ping+' ms'
     const info=count+' / 60 drivers  ·  '+nearby+' nearby  ·  Server '+ping+' ms'
@@ -296,7 +297,7 @@ export function meetWorld(scene,g){
     find('[data-info]').textContent=demo?'Local meet · Neon Row':seat?seat.kind+'  /  '+(coop.active?callsigns[seat.seat]:seat.seat?'Driver '+(seat.seat+1):'Host')+'. '+(seat.route==='coast'?coastHint:hints[modes.indexOf(seat.kind)]):''
     find('[data-action=leave]').textContent=demo?'End test':seat?.seat===0?'Close room':'Leave convoy'
     const buttons=panel.querySelectorAll('[data-action=create],[data-action=join],[data-action=demo]')
-    for(const b of buttons)b.disabled=busy||(b.dataset.action!=='demo'&&(location.protocol==='file:'||location.hostname==='adhvik2608.github.io'))
+    for(const b of buttons)b.disabled=busy||(b.dataset.action!=='demo'&&(location.protocol==='file:'))
     choose(selected)
     refreshRally()
     status(busy?'Connecting…':result())
@@ -502,7 +503,7 @@ export function meetWorld(scene,g){
     handle=setTimeout(tick,failures?Math.min(3000,180*2**Math.min(5,failures)):nextConvoyPoll(performance.now()-start,ping))
   }
   function depart(room){
-    fetch('/api/race',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},
+    fetch(raceEndpoint,{referrerPolicy:'no-referrer',method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},
       body:JSON.stringify({action:'convoy.leave',code:room.code,seat:room.seat,token:room.token})}).catch(()=>{})
   }
   function leave(tell=true){

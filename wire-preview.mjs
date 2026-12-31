@@ -34,7 +34,7 @@ const server=http.createServer(async(req,res)=>{
     res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'})
     res.end(readFileSync(new URL('./netcode.json',import.meta.url)));return
   }
-  const script=['/live-wire.js','/ice-path.js'].includes(url.pathname)
+  const script=['/live-wire.js','/ice-path.js','/relay.js'].includes(url.pathname)
   res.writeHead(200,{'Content-Type':script?'text/javascript':'text/html','Cache-Control':'no-store'})
   if(script)res.end(readFileSync(new URL('.'+url.pathname,import.meta.url)))
   else if(home&&url.pathname==='/')res.end(readFileSync(home))

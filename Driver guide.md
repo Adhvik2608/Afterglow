@@ -1,6 +1,6 @@
 # Afterglow / Vesper Bay GP
 
-> GitHub edition · The public Pages build and downloaded HTML support solo play. Use the [server instructions](README.md#multiplayer) for online features. Earlier release notes describe the original hosted version.
+> GitHub edition · The [public game](https://adhvik2608.github.io/Afterglow/) supports online multiplayer and encrypted saves through an independent [Supabase server](server/README.md). Downloaded HTML supports solo play. Earlier release notes describe the original hosted version.
 
 [Play online](https://adhvik2608.github.io/Afterglow/)
 
@@ -12,7 +12,7 @@ Walk up to the café chairs or waterfront benches to try the new contact physics
 
 ## Release 25 · Waterfront lights
 
-[Drive After Hours](https://adhvik2608.github.io/Afterglow/?drive=afterhours) · [Race a friend](http://127.0.0.1:9112/?drive=duel) · [Start a convoy](http://127.0.0.1:9112/?drive=convoy)
+[Drive After Hours](https://adhvik2608.github.io/Afterglow/?drive=afterhours) · [Race a friend](https://adhvik2608.github.io/Afterglow/?drive=duel) · [Start a convoy](https://adhvik2608.github.io/Afterglow/?drive=convoy)
 
 **For the first drive**, choose Aurora Reach in landscape. The light show plays over the water at night while the sky is clear. Cross the bridge to see the cables light up. The fireworks respect the device’s reduced-motion preference.
 
@@ -22,7 +22,7 @@ Walk up to the café chairs or waterfront benches to try the new contact physics
 
 ## After Hours · Release 23
 
-[Drive Prism Bridge at night](https://adhvik2608.github.io/Afterglow/?drive=afterhours) · [Catch sunrise](https://adhvik2608.github.io/Afterglow/?drive=aurora) · [Host a convoy](http://127.0.0.1:9112/?drive=convoy)
+[Drive Prism Bridge at night](https://adhvik2608.github.io/Afterglow/?drive=afterhours) · [Catch sunrise](https://adhvik2608.github.io/Afterglow/?drive=aurora) · [Host a convoy](https://adhvik2608.github.io/Afterglow/?drive=convoy)
 
 For a short demo, choose **Aurora Reach** in the main menu. Start in landscape on a phone. Wait for the signal, cross the illuminated span and use **C** or **View** to change perspective. After stopping, use **F** or **Exit** to explore. In solo Free roam, **9** visits the bridge while keeping the current weather. The phone’s Weather app lets you change the time and rain.
 
@@ -30,7 +30,7 @@ For online play, have both drivers reload before joining a fresh invitation. On 
 
 ## Competition play · Release 21
 
-[Play solo](https://adhvik2608.github.io/Afterglow/?drive=rush) · [Open multiplayer](http://127.0.0.1:9112/?drive=duel) · [Explore Aurora Reach](https://adhvik2608.github.io/Afterglow/?drive=aurora)
+[Play solo](https://adhvik2608.github.io/Afterglow/?drive=rush) · [Open multiplayer](https://adhvik2608.github.io/Afterglow/?drive=duel) · [Explore Aurora Reach](https://adhvik2608.github.io/Afterglow/?drive=aurora)
 
 **For a live demo**, start in landscape, hold gas through the countdown and boost past the first gate. Follow the cyan marker and steer gently. Draft behind a rival on the straights. A car directly ahead yields the strongest tow. Brake before turning and let the suspension settle after a kerb. A perfect gate triggers a firework. After the lap, open **Watch highlight**.
 
@@ -52,7 +52,7 @@ For online play, have both drivers reload before joining a fresh invitation. On 
 
 ## City Drive · Release 19
 
-[Start a private convoy](http://127.0.0.1:9112/?drive=convoy) to go straight into the city. Press **F2**, set your driver name and select **Copy link**. Send that private invitation to your friends. Their link takes them into your session. Opening the start link separately creates another convoy. The regular **Multiplayer → Free roam** menu and manual codes still work.
+[Start a private convoy](https://adhvik2608.github.io/Afterglow/?drive=convoy) to go straight into the city. Press **F2**, set your driver name and select **Copy link**. Send that private invitation to your friends. Their link takes them into your session. Opening the start link separately creates another convoy. The regular **Multiplayer → Free roam** menu and manual codes still work.
 
 - A cyan seat number marks the driver above a car. Park and press **F**. The car stays parked while the name follows the person with an amber badge. Names are shared with nearby players. Leave the field blank to use the character name.
 - **F2** shows the selected connection. **Direct** uses a peer connection, **TURN** uses a configured WebRTC relay, and **Relay** uses HTTPS. The server reading measures city updates. The peer reading, when available, shows the slowest active peer round trip. Public TURN requires the provider settings described in **TURN setup.md**.

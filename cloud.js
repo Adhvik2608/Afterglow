@@ -1,3 +1,4 @@
+import {backupEndpoint} from './relay.js'
 import {readProfile,writeProfile} from './save.js'
 const racing='vesper.afterglow.racing.v2',rollback='vesper.restore.undo',localCode='vesper.cloud.code'
 const pack=a=>{let s='';for(let i=0;i<a.length;i+=4096)s+=String.fromCharCode(...a.subarray(i,i+4096));return btoa(s)}
@@ -14,7 +15,7 @@ export async function vault(code,action,snapshot){
   const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,data)
   payload=pack(iv)+pack(new Uint8Array(cipher))
  }
- const res=await fetch('/api/backup',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,handle,payload})})
+ const res=await fetch(backupEndpoint,{referrerPolicy:'no-referrer',method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,handle,payload})})
  if(!res.ok)throw Error(res.status===404?'No save found for that code.':res.status===413?'Save too large for cloud storage.':'Save service unavailable. Try again later.')
  if(action!=='get')return
  const data=(await res.json()).payload
@@ -91,7 +92,7 @@ export function syncPanel(root,store){
      }else{
        cancel()
        if(action==='delete'&&!confirm('Delete this cloud copy? The local save will stay on this device.'))return
-       if((location.protocol==='file:'||location.hostname==='adhvik2608.github.io'))throw Error('Cloud saves require the Afterglow server.')
+       if((location.protocol==='file:'))throw Error('Cloud saves require the Afterglow server.')
        if(action==='put'&&!token)input.value=createCode()
        const code=input.value.trim()
        if(action==='put'&&token&&token!==localStorage.getItem(localCode))throw Error('Restore this code first or clear it to create a new backup.')

@@ -5,6 +5,7 @@ import {once} from 'node:events'
 import {mkdirSync} from 'node:fs'
 const port=process.argv.includes('--relay')?'9183':'9184'
 const url=process.env.RACE_URL||'http://127.0.0.1:'+port+'/'
+const published=new URL(url).hostname==='adhvik2608.github.io'
 const local=!process.env.RACE_URL,relay=process.argv.includes('--relay')
 const redial=process.argv.includes('--redial')
 const handoff=process.argv.includes('--handoff')
@@ -19,6 +20,8 @@ try{
  for(let i=0;i<2;i++){
    const p=await browser.newPage({viewport:{width:844,height:390},hasTouch:!!i,isMobile:!!i})
    pages.push(p)
+   // Observe every race response and inject network jitter on the HTTP fallback.
+   if(published)await p.addInitScript(()=>{window.WebSocket=undefined})
    if(handoff||redial)await p.addInitScript(()=>{
      const send=RTCDataChannel.prototype.send
      window.linkCheck={cut:false,roads:0,count:0,sent:0,dropped:0,asks:0}
@@ -42,7 +45,7 @@ try{
      let counter=0
      window.networkDrops=0
      window.fetch=async(url,args)=>{
-       if(!String(url).endsWith('/api/race')||!args?.body)return fetchNow(url,args)
+       if(!String(url).endsWith('/race')||!args?.body)return fetchNow(url,args)
        const msg=JSON.parse(args.body)
        if(!['sync','race.pulse'].includes(msg.action))return fetchNow(url,args)
        const packet=counter++,lag=(id?154:34)+packet*13%21
@@ -59,7 +62,7 @@ try{
    p.on('console',e=>{if(e.text().includes('Switching to pixel mode')||e.text().includes('Shader Error'))errors.push(e.text().slice(0,160))})
    p.on('pageerror',e=>errors.push(e.message.slice(0,200)))
    p.on('response',async r=>{
-     if(!r.url().endsWith('/api/race'))return
+     if(!r.url().endsWith('/race'))return
      const a=r.request().postDataJSON().action
      if(!r.ok()){
        const err=await r.json().catch(()=>({}))
@@ -142,6 +145,6 @@ try{
 }finally{
  console.log({pulses,usable,poses})
  console.log('Errors',errors.slice(0,3),'latest',reports.map(r=>r.at(-1)))
- for(const [i,p] of pages.entries())if(seats[i])await p.evaluate(({code,token,host})=>fetch('/api/race',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'leave',code,token,host})}).then(()=>true),{...seats[i],host:i===0}).catch(()=>{})
+ for(const [i,p] of pages.entries())if(seats[i])await p.evaluate(({code,token,host,endpoint})=>fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'leave',code,token,host})}).then(()=>true),{...seats[i],host:i===0,endpoint:published?'https://qcqsszgeowozrvhclggq.supabase.co/functions/v1/afterglow/race':'/api/race'}).catch(()=>{})
  await browser.close();server?.kill()
 }
