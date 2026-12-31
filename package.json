@@ -1,0 +1,24 @@
+{
+  "name": "afterglow-vesper-bay",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node --test *.test.js",
+    "preview": "node wire-preview.mjs 9112 ./Afterglow.html",
+    "worker": "node pack-worker.cjs site && cd site && bash scripts/build.sh && node scripts/validate-artifact.mjs",
+    "start": "node wire-preview.mjs 9112 ./index.html",
+    "export": "npm run build && node -e \"require('node:fs').copyFileSync('Afterglow.html','index.html')\""
+  },
+  "dependencies": {
+    "@fontsource/archivo-black": "6.0.0",
+    "@fontsource/barlow": "6.0.1",
+    "@fontsource/barlow-condensed": "6.0.1",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.66.1"
+  }
+}

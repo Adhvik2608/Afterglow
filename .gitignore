@@ -1,0 +1,15 @@
+node_modules/
+reports/
+site/dist/
+site/worker/
+Afterglow.html
+radio.js
+.env*
+.DS_Store
+*.blend1
+*.log
+*.sqlite*
+*.pem
+*.key
+.dev.vars*
+.wrangler/

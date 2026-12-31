@@ -1,0 +1,85 @@
+{
+  "version": 3,
+  "circuit": {
+    "directHz": 20,
+    "relayHz": 10,
+    "serverAuditMs": 780,
+    "maxExtrapolationSeconds": 0.28,
+    "receiverBurst": 12,
+    "receiverHz": 30,
+    "fields": [
+      "distanceCm",
+      "lateralCm",
+      "speedCmS",
+      "lateralCmS",
+      "steerPct",
+      "brakePct",
+      "boost",
+      "frontHeatPct",
+      "rearHeatPct",
+      "finishMs"
+    ],
+    "keyframeTicks": 20
+  },
+  "convoy": {
+    "capacity": 60,
+    "sendHz": 8,
+    "markerEvery": 8,
+    "aoiMetres": 170,
+    "fields": [
+      "sequence",
+      "xCm",
+      "zCm",
+      "yawMilliradians",
+      "velocityCmS",
+      "rgb",
+      "model",
+      "flags"
+    ],
+    "maxExtrapolationSeconds": 0.25,
+    "markerExpiryMs": 5000,
+    "reconnectGraceMs": 45000,
+    "codec": 1,
+    "keyframeTicks": 16,
+    "spawnLimit": 7,
+    "ecoSpawnLimit": 3,
+    "fixedHz": 60,
+    "onFoot": [
+      "xCm",
+      "zCm",
+      "yawMilliradians",
+      "speedCmS",
+      "driver",
+      "outfit",
+      "hat",
+      "heightCm"
+    ],
+    "heistCapacity": 4,
+    "boundsMetres": 6600,
+    "poseFlags": {
+      "braking": 1,
+      "walking": 2,
+      "sliding": 4,
+      "indoors": 8
+    },
+    "navigation": {
+      "version": 1,
+      "hostCommand": {
+        "publish": 1,
+        "clear": -1
+      },
+      "fields": [
+        "xCm",
+        "zCm",
+        "yawMilliradians",
+        "type"
+      ],
+      "types": [
+        "hostDriving",
+        "hostOnFoot",
+        "hostIndoors",
+        "rendezvous"
+      ]
+    }
+  }
+}

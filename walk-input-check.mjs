@@ -1,0 +1,123 @@
+// Bundle a private, instrumented test page in a temporary directory. The
+// published builds never contain these test callbacks.
+import {chromium} from 'playwright'
+import {build} from 'esbuild'
+import {join,resolve} from 'node:path'
+import {pathToFileURL} from 'node:url'
+import {tmpdir} from 'node:os'
+import {mkdtempSync,mkdirSync,readFileSync,writeFileSync,rmSync} from 'node:fs'
+import assert from 'node:assert/strict'
+const dir=mkdtempSync(join(tmpdir(),'vesper-control-')),target=resolve(process.argv[2]||'reports/input')
+mkdirSync(target,{recursive:true})
+const read=f=>readFileSync(f,'utf8')
+const page=read('Afterglow.html')
+const code=(await build({stdin:{resolveDir:process.cwd(),contents:read('main.js')+'\nwindow.player=()=>g'},bundle:true,write:false,target:['es2020'],minify:true})).outputFiles[0].text
+const end=page.lastIndexOf('</script>')
+const start=page.lastIndexOf('<script',end)
+assert.ok(start>0&&end>start)
+writeFileSync(join(dir,'test.html'),page.slice(0,page.indexOf('>',start)+1)+code.replace(/<\/script/ig,'<\\/script')+page.slice(end))
+const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
+const errors=[]
+async function prepare(mobile){
+ const p=await browser.newPage({viewport:mobile?{width:844,height:390}:{width:1400,height:800},hasTouch:mobile,isMobile:mobile})
+ p.on('pageerror',e=>{console.error(e.message);errors.push(e.message)})
+ p.on('console',m=>{if(m.type()==='error'){console.log(m.text().slice(0,400));errors.push(m.text().slice(0,180))}})
+ await p.addInitScript(()=>localStorage.setItem('vesper.afterglow.racing.v2',JSON.stringify({settings:{quality:'showcase',mute:true,stable:true,adaptive:false}})))
+ await p.goto(pathToFileURL(join(dir,'test.html')).href)
+ await p.waitForFunction(()=>document.getElementById('profile').textContent.length)
+ await p.click('#heist')
+ await p.waitForSelector('#web:visible')
+ await p.waitForSelector('#hubOpen:visible')
+ return p
+}
+async function shot(p,name){
+ await p.waitForTimeout(500)
+ await p.screenshot({path:join(target,name+'.jpg'), quality:93})
+}
+async function foot(p){
+ await p.click('[data-key=KeyF]')
+ await p.waitForFunction(()=>player().walking&&player().exit>=.99)
+}
+try{
+ const p=await prepare(false)
+ await shot(p,'neon')
+ await foot(p);await shot(p,'street')
+ await p.keyboard.down('e');await p.waitForTimeout(350);await p.keyboard.up('e')
+ const first=await p.evaluate(()=>player().character.yaw)
+ assert.ok(first>.1,'Keyboard orbit failed')
+ await p.mouse.move(550,337)
+ await p.mouse.move(670,337,{steps:10})
+ await p.waitForTimeout(235)
+ const hover=await p.evaluate(()=>player().character.yaw)
+ assert.ok(hover>first+.36&&hover<first+.58,'Hover without holding a button')
+ await p.mouse.down();await p.mouse.move(712,320,{steps:8});await p.mouse.up()
+ assert.ok(await p.evaluate(()=>player().character.yaw)>hover+.12,'Drag should continue from the hover position')
+ await p.mouse.down({button:'right'});await p.mouse.move(669,320,{steps:5});await p.mouse.up({button:'right'})
+ assert.ok(Math.abs(await p.evaluate(()=>player().character.yaw)-hover)<.04,'Right drag')
+ await p.keyboard.down('ArrowLeft');await p.waitForTimeout(265);await p.keyboard.up('ArrowLeft')
+ const left=await p.evaluate(()=>player().character.yaw)
+ assert.ok(left<hover-.09,'Left turns on foot')
+ await p.keyboard.down('ArrowRight');await p.waitForTimeout(260);await p.keyboard.up('ArrowRight')
+ assert.ok(await p.evaluate(()=>player().character.yaw)>left+.09,'Right turns on foot')
+ await p.mouse.click(700,410)
+ await p.mouse.move(750,410)
+ assert.equal(await p.evaluate(()=>!!document.pointerLockElement),false)
+ await p.keyboard.press('Backquote')
+ await p.waitForTimeout(280)
+ const locked=await p.evaluate(()=>!!document.pointerLockElement)
+ const before=await p.evaluate(()=>player().character.yaw)
+ await p.mouse.move(550,327,{steps:8})
+ assert.ok(await p.evaluate(()=>player().character.yaw)!==before,'Free mouse look')
+ console.log('Key orbit, drag, mouse look OK. Browser granted pointer lock',locked)
+ await p.keyboard.press('g');await p.waitForSelector('#hubDrive:visible')
+ await p.waitForFunction(()=>!document.pointerLockElement)
+ await p.click('[data-key=tab][data-val="2"]')
+ await p.click('[data-key=portrait]');await shot(p,'portrait')
+ await p.click('[data-key=driver][data-val="1"]');await shot(p,'portrait2')
+ await p.keyboard.press('Escape')
+ await p.waitForSelector('#hubOpen:visible')
+ await p.keyboard.press('t')
+ await p.click('#journey [data-place="0"]');await p.click('#journey [data-travel]')
+ await p.waitForSelector('#walkHint:visible');await p.keyboard.press('y')
+ await p.waitForSelector('#roomExit:visible')
+ await p.mouse.move(544,320);await p.mouse.down();await p.mouse.move(636,366,{steps:8});await p.mouse.up()
+ await shot(p,'inside');await p.keyboard.press('Escape')
+ await p.waitForSelector('#roomExit',{state:'hidden'})
+ await p.close()
+ const m=await prepare(true)
+ await foot(m);await m.waitForSelector('#movePad:visible')
+ const cdp=await m.context().newCDPSession(m)
+ const send=(type,...touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints})
+ const b=await m.locator('#movePad').boundingBox(),thumb={id:0,x:b.x+b.width/2,y:b.y+b.height/2},eye={id:1,x:493,y:202}
+ await send('touchStart',thumb)
+ await send('touchStart',thumb,eye)
+ const start=await m.evaluate(()=>[player().x,player().z,player().character.yaw])
+ thumb.y-=b.height*.72;eye.x+=76
+ await send('touchMove',thumb,eye)
+ await m.waitForTimeout(450)
+ const state=await m.evaluate(()=>[player().x,player().z,player().character.yaw,player().movePad,player().v])
+ console.log('Touch movement',start,state)
+ assert.ok(Math.hypot(start[0]-state[0],start[1]-state[1])>.1&&state[2]>start[2]+.1&&state[3].run)
+ await shot(m,'thumbs')
+ await m.waitForFunction(()=>player().z<84.2)
+ console.log('Cleared the parked car with the joystick held diagonally')
+ await send('touchCancel')
+ await m.waitForFunction(()=>!player().movePad.run&&player().v<.2)
+ await m.setViewportSize({width:390,height:844});await shot(m,'phone')
+ await m.tap('[data-key=atlas]')
+ await m.tap('#journey [data-place="0"]');await m.tap('#journey [data-travel]')
+ await m.waitForSelector('#walkHint:visible');await m.tap('#walkHint')
+ await m.waitForSelector('#roomExit:visible');await m.waitForSelector('#movePad:visible')
+ await shot(m,'touchShop')
+ const b2=await m.locator('#movePad').boundingBox()
+ thumb.x=b2.x+b2.width/2;thumb.y=b2.y+b2.height/2
+ await send('touchStart',thumb)
+ thumb.y-=b2.height*.35;await send('touchMove',thumb)
+ await m.waitForFunction(()=>player().movePad.y>.4)
+ await send('touchEnd')
+ await m.waitForFunction(()=>player().movePad.y===0)
+ await m.tap('#roomExit')
+ await m.waitForSelector('#roomExit',{state:'hidden'})
+ console.log('Mobile look + sprint, cancel, stop, portrait, travel, indoor stick and leave OK')
+ assert.deepEqual(errors,[])
+}finally{await browser.close();rmSync(dir,{recursive:true,force:true})}

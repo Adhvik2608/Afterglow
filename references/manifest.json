@@ -1,0 +1,580 @@
+{
+  "version": 1,
+  "metadataOnly": true,
+  "provenance": "Links, source labels and chapter times supplied by the project owner. No external media, captured frames, logos or clips are included. Frame paths reserve empty slots for cleared assets. Runtime designs and names are original.",
+  "sources": [
+    {
+      "id": "plzoYbhvNo4",
+      "title": "F1 Cinematography Reference (Joseph Kosinski / Claudio Miranda / Hans Zimmer)",
+      "url": "https://www.youtube.com/watch?v=plzoYbhvNo4",
+      "aliases": [
+        "https://youtu.be/plzoYbhvNo4"
+      ],
+      "chapters": []
+    },
+    {
+      "id": "gvusDEF3eh4",
+      "title": "GTA V NVE Relaxing Driving Tour (Mammoth Patriot / Los Santos Districts)",
+      "url": "https://www.youtube.com/watch?v=gvusDEF3eh4",
+      "aliases": [
+        "https://youtu.be/gvusDEF3eh4"
+      ],
+      "chapters": [
+        {
+          "timestamp": "00:00",
+          "seconds": 0,
+          "label": "Intro (Michael's house)"
+        },
+        {
+          "timestamp": "01:25",
+          "seconds": 85,
+          "label": "Richman"
+        },
+        {
+          "timestamp": "07:48",
+          "seconds": 468,
+          "label": "Route 68"
+        },
+        {
+          "timestamp": "10:07",
+          "seconds": 607,
+          "label": "Joshua Road"
+        },
+        {
+          "timestamp": "11:20",
+          "seconds": 680,
+          "label": "Sandy Shores"
+        },
+        {
+          "timestamp": "17:48",
+          "seconds": 1068,
+          "label": "Seaview Road"
+        },
+        {
+          "timestamp": "23:05",
+          "seconds": 1385,
+          "label": "Senora Freeway"
+        },
+        {
+          "timestamp": "34:50",
+          "seconds": 2090,
+          "label": "East Vinewood"
+        },
+        {
+          "timestamp": "52:05",
+          "seconds": 3125,
+          "label": "Richman"
+        },
+        {
+          "timestamp": "1:21:25",
+          "seconds": 4885,
+          "label": "East Los Santos"
+        },
+        {
+          "timestamp": "1:31:30",
+          "seconds": 5490,
+          "label": "Del Perro Pier"
+        },
+        {
+          "timestamp": "1:47:16",
+          "seconds": 6436,
+          "label": "Los Angeles International Airport"
+        },
+        {
+          "timestamp": "2:29:00",
+          "seconds": 8940,
+          "label": "Lago Zancudo"
+        },
+        {
+          "timestamp": "2:30:27",
+          "seconds": 9027,
+          "label": "Great Ocean Highway"
+        },
+        {
+          "timestamp": "2:50:06",
+          "seconds": 10206,
+          "label": "Downtown"
+        }
+      ]
+    },
+    {
+      "id": "Z3ISibjpXs0",
+      "title": "GTA VI Full Map Drive (Leonida & Vice City — Adrianus)",
+      "url": "https://www.youtube.com/watch?v=Z3ISibjpXs0",
+      "aliases": [
+        "https://youtu.be/Z3ISibjpXs0"
+      ],
+      "chapters": [
+        {
+          "timestamp": "00:00",
+          "seconds": 0,
+          "label": "Key Lento"
+        },
+        {
+          "timestamp": "01:39",
+          "seconds": 99,
+          "label": "Shoeless Keys"
+        },
+        {
+          "timestamp": "02:06",
+          "seconds": 126,
+          "label": "Hamlet"
+        },
+        {
+          "timestamp": "02:52",
+          "seconds": 172,
+          "label": "South Vice-Dale County"
+        },
+        {
+          "timestamp": "03:13",
+          "seconds": 193,
+          "label": "Peacock Bay"
+        },
+        {
+          "timestamp": "04:08",
+          "seconds": 248,
+          "label": "Downtown 1"
+        },
+        {
+          "timestamp": "05:22",
+          "seconds": 322,
+          "label": "La Perle"
+        },
+        {
+          "timestamp": "06:02",
+          "seconds": 362,
+          "label": "Waning Sands 1"
+        },
+        {
+          "timestamp": "07:01",
+          "seconds": 421,
+          "label": "Richard Barebone State Park"
+        },
+        {
+          "timestamp": "08:32",
+          "seconds": 512,
+          "label": "North Kelly County"
+        },
+        {
+          "timestamp": "09:36",
+          "seconds": 576,
+          "label": "Manifest Canyon"
+        },
+        {
+          "timestamp": "10:27",
+          "seconds": 627,
+          "label": "Port Gellhorn"
+        },
+        {
+          "timestamp": "11:44",
+          "seconds": 704,
+          "label": "Gellhorn"
+        },
+        {
+          "timestamp": "15:15",
+          "seconds": 915,
+          "label": "Little Cuba"
+        },
+        {
+          "timestamp": "15:30",
+          "seconds": 930,
+          "label": "Downtown 2"
+        },
+        {
+          "timestamp": "15:57",
+          "seconds": 957,
+          "label": "Bayside"
+        },
+        {
+          "timestamp": "16:13",
+          "seconds": 973,
+          "label": "Waxman Island"
+        },
+        {
+          "timestamp": "17:37",
+          "seconds": 1057,
+          "label": "Ocean Beach"
+        }
+      ]
+    },
+    {
+      "id": "YO51ZUlXql4",
+      "title": "Alternate / Additional GTA VI Full Map Drive Link",
+      "url": "https://www.youtube.com/watch?v=YO51ZUlXql4",
+      "aliases": [
+        "https://youtu.be/YO51ZUlXql4"
+      ],
+      "chapters": []
+    },
+    {
+      "id": "CMBEriYwa28",
+      "title": "20 Most Beautiful Supercars Ever Made (Redline Pursuit)",
+      "url": "https://www.youtube.com/watch?v=CMBEriYwa28",
+      "aliases": [],
+      "chapters": [
+        {
+          "timestamp": "00:40",
+          "seconds": 40,
+          "label": "Ford GT (2017)"
+        },
+        {
+          "timestamp": "01:17",
+          "seconds": 77,
+          "label": "Aston Martin One-77"
+        },
+        {
+          "timestamp": "01:56",
+          "seconds": 116,
+          "label": "Maserati MC20"
+        },
+        {
+          "timestamp": "02:31",
+          "seconds": 151,
+          "label": "Porsche Carrera GT"
+        },
+        {
+          "timestamp": "03:11",
+          "seconds": 191,
+          "label": "Ferrari 458 Italia"
+        },
+        {
+          "timestamp": "03:52",
+          "seconds": 232,
+          "label": "Mercedes-Benz 300 SL Gullwing"
+        },
+        {
+          "timestamp": "04:32",
+          "seconds": 272,
+          "label": "Jaguar E-Type Series 1"
+        },
+        {
+          "timestamp": "05:09",
+          "seconds": 309,
+          "label": "Ferrari 275 GTB/4"
+        },
+        {
+          "timestamp": "05:47",
+          "seconds": 347,
+          "label": "Lamborghini Countach LP400"
+        },
+        {
+          "timestamp": "06:25",
+          "seconds": 385,
+          "label": "Ferrari F40"
+        },
+        {
+          "timestamp": "07:05",
+          "seconds": 425,
+          "label": "McLaren F1"
+        },
+        {
+          "timestamp": "07:48",
+          "seconds": 468,
+          "label": "Bugatti Type 57 SC Atlantic"
+        },
+        {
+          "timestamp": "08:30",
+          "seconds": 510,
+          "label": "Pagani Zonda Cinque"
+        },
+        {
+          "timestamp": "09:13",
+          "seconds": 553,
+          "label": "Aston Martin Victor"
+        },
+        {
+          "timestamp": "09:52",
+          "seconds": 592,
+          "label": "Ferrari LaFerrari"
+        },
+        {
+          "timestamp": "10:30",
+          "seconds": 630,
+          "label": "Pagani Huayra Codalunga"
+        },
+        {
+          "timestamp": "11:09",
+          "seconds": 669,
+          "label": "Ferrari Daytona SP3"
+        },
+        {
+          "timestamp": "11:53",
+          "seconds": 713,
+          "label": "Ferrari 250 GTO"
+        },
+        {
+          "timestamp": "12:36",
+          "seconds": 756,
+          "label": "Lamborghini Miura"
+        },
+        {
+          "timestamp": "13:20",
+          "seconds": 800,
+          "label": "Alfa Romeo 33 Stradale (1967 & 2023)"
+        }
+      ]
+    }
+  ],
+  "unattached": [
+    {
+      "filename": "AQPMAxhHYYVqmizjAaUJZMORHtdxvDW6xoI2EPh2XBC2kiKgE9TpVvbVJ8GkdCIhi35o_PVUmmJRwqVkrmBST69tLDGQfblVq_io2dI.mp4",
+      "purpose": "P20→P1 escalation",
+      "state": "unattached"
+    },
+    {
+      "filename": "Comment HOVER and I’ll send you all 10 prompts.This street starts as flat blocks and a toy hover.mp4",
+      "purpose": "6-stage visual progression",
+      "state": "unattached"
+    }
+  ],
+  "frameSlots": [
+    {
+      "vehicle": 0,
+      "model": "Meridian GT",
+      "inspiration": "Ford GT (2017)",
+      "sourceId": "CMBEriYwa28",
+      "timestamp": "00:40",
+      "path": "assets/refs/cars/ford-gt-2017.png"
+    },
+    {
+      "vehicle": 1,
+      "model": "Regent 77",
+      "inspiration": "Aston Martin One-77",
+      "sourceId": "CMBEriYwa28",
+      "timestamp": "01:17",
+      "path": "assets/refs/cars/aston-martin-one-77.png"
+    },
+    {
+      "vehicle": 2,
+      "model": "Triton 20",
+      "inspiration": "Maserati MC20",
+      "sourceId": "CMBEriYwa28",
+      "timestamp": "01:56",
+      "path": "assets/refs/cars/maserati-mc20.png"
+    },
+    {
+      "vehicle": 3,
+      "model": "Berg V10",
+      "inspiration": "Porsche Carrera GT",
+      "sourceId": "CMBEriYwa28",
+      "timestamp": "02:31",
+      "path": "assets/refs/cars/porsche-carrera-gt.png"
+    },
+    {
+      "vehicle": 4,
+      "model": "Rossa 48",
+      "inspiration": "Ferrari 458 Italia",
+      "sourceId": "CMBEriYwa28",
+      "timestamp": "03:11",
+      "path": "assets/refs/cars/ferrari-458-italia.png"
+    },
+    {
+      "vehicle": 5,
+      "model": "Falcon SL",
+      "inspiration": "Mercedes-Benz 300 SL Gullwing",
+      "sourceId": "CMBEriYwa28",
+      "timestamp": "03:52",
+      "path": "assets/refs/cars/mercedes-300-sl-gullwing.png"
+    },
+    {
+      "vehicle": 6,
+      "model": "Lynx S1",
+      "inspiration": "Jaguar E-Type Series 1",
+      "sourceId": "CMBEriYwa28",
+      "timestamp": "04:32",
+      "path": "assets/refs/cars/jaguar-e-type-s1.png"
+    },
+    {
+      "vehicle": 7,
+      "model": "Veloce 275",
+      "inspiration": "Ferrari 275 GTB/4",
+      "sourceId": "CMBEriYwa28",
+      "timestamp": "05:09",
+      "path": "assets/refs/cars/ferrari-275-gtb4.png"
+    },
+    {
+      "vehicle": 8,
+      "model": "Arc LP",
+      "inspiration": "Lamborghini Countach LP400",
+      "sourceId": "CMBEriYwa28",
+      "timestamp": "05:47",
+      "path": "assets/refs/cars/lamborghini-countach-lp400.png"
+    },
+    {
+      "vehicle": 9,
+      "model": "Fuoco 40",
+      "inspiration": "Ferrari F40",
+      "sourceId": "CMBEriYwa28",
+      "timestamp": "06:25",
+      "path": "assets/refs/cars/ferrari-f40.png"
+    },
+    {
+      "vehicle": 10,
+      "model": "Apex GTR",
+      "inspiration": "McLaren F1",
+      "sourceId": "CMBEriYwa28",
+      "timestamp": "07:05",
+      "path": "assets/refs/cars/mclaren-f1.png"
+    },
+    {
+      "vehicle": 11,
+      "model": "Ondine 57",
+      "inspiration": "Bugatti Type 57 SC Atlantic",
+      "sourceId": "CMBEriYwa28",
+      "timestamp": "07:48",
+      "path": "assets/refs/cars/bugatti-type-57-sc-atlantic.png"
+    },
+    {
+      "vehicle": 12,
+      "model": "Tempesta V",
+      "inspiration": "Pagani Zonda Cinque",
+      "sourceId": "CMBEriYwa28",
+      "timestamp": "08:30",
+      "path": "assets/refs/cars/pagani-zonda-cinque.png"
+    },
+    {
+      "vehicle": 13,
+      "model": "Viscount",
+      "inspiration": "Aston Martin Victor",
+      "sourceId": "CMBEriYwa28",
+      "timestamp": "09:13",
+      "path": "assets/refs/cars/aston-martin-victor.png"
+    },
+    {
+      "vehicle": 14,
+      "model": "Elettra",
+      "inspiration": "Ferrari LaFerrari",
+      "sourceId": "CMBEriYwa28",
+      "timestamp": "09:52",
+      "path": "assets/refs/cars/ferrari-laferrari.png"
+    },
+    {
+      "vehicle": 15,
+      "model": "Coda Lunga",
+      "inspiration": "Pagani Huayra Codalunga",
+      "sourceId": "CMBEriYwa28",
+      "timestamp": "10:30",
+      "path": "assets/refs/cars/pagani-huayra-codalunga.png"
+    },
+    {
+      "vehicle": 16,
+      "model": "Volta SP",
+      "inspiration": "Ferrari Daytona SP3",
+      "sourceId": "CMBEriYwa28",
+      "timestamp": "11:09",
+      "path": "assets/refs/cars/ferrari-daytona-sp3.png"
+    },
+    {
+      "vehicle": 17,
+      "model": "Trofeo 250",
+      "inspiration": "Ferrari 250 GTO",
+      "sourceId": "CMBEriYwa28",
+      "timestamp": "11:53",
+      "path": "assets/refs/cars/ferrari-250-gto.png"
+    },
+    {
+      "vehicle": 18,
+      "model": "Toro SV",
+      "inspiration": "Lamborghini Miura",
+      "sourceId": "CMBEriYwa28",
+      "timestamp": "12:36",
+      "path": "assets/refs/cars/lamborghini-miura.png"
+    },
+    {
+      "vehicle": 19,
+      "model": "Strada 33",
+      "inspiration": "Alfa Romeo 33 Stradale (1967 & 2023)",
+      "sourceId": "CMBEriYwa28",
+      "timestamp": "13:20",
+      "path": "assets/refs/cars/alfa-romeo-33-stradale.png"
+    },
+    {
+      "vehicle": 20,
+      "model": "Vesper GP",
+      "inspiration": "Open wheel",
+      "sourceId": "plzoYbhvNo4",
+      "timestamp": null,
+      "path": "assets/refs/cars/formula.png"
+    },
+    {
+      "vehicle": 21,
+      "model": "Atlas LX",
+      "inspiration": "Sedan",
+      "sourceId": null,
+      "timestamp": null,
+      "path": "assets/refs/cars/sedan.png"
+    },
+    {
+      "vehicle": 22,
+      "model": "Kodiak X",
+      "inspiration": "Mammoth Patriot / SUV",
+      "sourceId": "gvusDEF3eh4",
+      "timestamp": null,
+      "path": "assets/refs/cars/suv.png"
+    },
+    {
+      "vehicle": 23,
+      "model": "Mako V8",
+      "inspiration": "Pickup",
+      "sourceId": null,
+      "timestamp": null,
+      "path": "assets/refs/cars/pickup.png"
+    },
+    {
+      "vehicle": 24,
+      "model": "Parcel 12",
+      "inspiration": "Utility van",
+      "sourceId": null,
+      "timestamp": null,
+      "path": "assets/refs/cars/utility-van.png"
+    },
+    {
+      "vehicle": 25,
+      "model": "Kite R",
+      "inspiration": "Motorcycle",
+      "sourceId": null,
+      "timestamp": null,
+      "path": "assets/refs/cars/motorcycle.png"
+    },
+    {
+      "vehicle": 26,
+      "model": "Caldera XII",
+      "inspiration": "Zentorno-class hypercar",
+      "sourceId": null,
+      "timestamp": null,
+      "path": "assets/refs/cars/zentorno-class.png"
+    },
+    {
+      "vehicle": 27,
+      "model": "Riot 427",
+      "inspiration": "Muscle car",
+      "sourceId": null,
+      "timestamp": null,
+      "path": "assets/refs/cars/muscle.png"
+    },
+    {
+      "vehicle": 28,
+      "model": "Mariposa 64",
+      "inspiration": "Lowrider",
+      "sourceId": null,
+      "timestamp": null,
+      "path": "assets/refs/cars/lowrider.png"
+    },
+    {
+      "vehicle": 29,
+      "model": "Kitsune RS",
+      "inspiration": "Tuner",
+      "sourceId": null,
+      "timestamp": null,
+      "path": "assets/refs/cars/tuner.png"
+    },
+    {
+      "vehicle": 30,
+      "model": "Dust Devil X",
+      "inspiration": "Desert truck",
+      "sourceId": null,
+      "timestamp": null,
+      "path": "assets/refs/cars/desert-truck.png"
+    }
+  ]
+}
