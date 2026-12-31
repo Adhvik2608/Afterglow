@@ -10,6 +10,21 @@ The [public game](https://adhvik2608.github.io/Afterglow/) uses a dedicated Supa
 - `postgres.js` translates fixed game queries and binds player values separately. Temporary rooms expire and may be lost on a database restart. The encrypted backup table persists independently. Neither table is available through the public data API.
 - The [free plan](https://supabase.com/pricing) has usage limits and pauses inactive projects after a week. Check the project dashboard before an event and restore it if paused. HTTPS-only sessions use more function invocations than WebSockets. No TURN subscription is required for this server relay.
 
+## Room health check
+
+The hosted project runs [room-health.sql](room-health.sql) through Supabase Cron at 01:12, 07:12, 13:12 and 19:12 UTC. It makes four HTTPS calls a day, even if the game and all players' computers are off. The check asks the live race API to look up an impossible room ID and verifies the closed-room response. It never opens a room, reads a player's save or needs a private key.
+
+For a new deployment, edit the URL and origin in the SQL file, then run it once in the project's SQL editor after deploying the service. Reapplying it updates the same named job. Check the latest runs in Supabase Cron or use the query below. A failed request or wrong response fails the job. The next run is automatic while the database is online.
+
+```sql
+select r.start_time, r.end_time, r.status
+from cron.job_run_details r join cron.job j using (jobid)
+where j.jobname='afterglow-room-health'
+order by r.start_time desc limit 8;
+```
+
+To stop the check, run `select cron.unschedule('afterglow-room-health');`. [Supabase's inactivity policy](https://supabase.com/kb/faqs/platform/free-project-pausing) gives no guarantee for free projects. Cron runs inside the project and cannot restore it if it pauses.
+
 ## Rebuild the service
 
 1. Use an empty Supabase project and run `server/schema.sql` once in its SQL editor. Skip this step for an existing installation. Keep row-level security enabled and the schema private.

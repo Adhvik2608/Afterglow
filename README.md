@@ -46,7 +46,7 @@ Open [localhost](http://127.0.0.1:9112/) and press Ctrl+C in the terminal to sto
 
 ## Multiplayer
 
-The public game uses a [dedicated Supabase service](server/README.md). Friends can play over different networks. WebSockets and HTTPS carry game updates when a direct WebRTC connection is unavailable. No local server or ChatGPT site is needed. The free project can pause after a week of inactivity. The owner can restore it from the Supabase dashboard. Downloaded HTML is for solo play.
+The public game uses a [dedicated Supabase service](server/README.md). Friends can play over different networks. WebSockets and HTTPS carry game updates when a direct WebRTC connection is unavailable. No local server or ChatGPT site is needed. The [room health check](server/README.md#room-health-check) runs every six hours, even when nobody plays. Supabase can still pause free projects after a week of low activity. Downloaded HTML is for solo play.
 
 For a quick local test, run the local server, open a convoy or duel and paste its invitation into a second browser profile on the same computer. The preview listens on loopback and keeps rooms in memory. Restarting clears preview server data. A localhost invite will not reach a friend on another device.
 
