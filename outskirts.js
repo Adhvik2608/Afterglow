@@ -48,7 +48,7 @@ function surface(scene){
        vec3 sea=mix(vec3(.003,.056,.089),vec3(.005,.31,.34),sun);
        sea+=vec3(.045,.081,.094)*(.45+.23*a+.24*b);
        sea=mix(sea,sky,.44*smoothstep(5.,94.,d));
-       if(p.x>6612.&&p.x<9950.&&abs(p.y)<6549.){
+       if(p.x>6612.&&p.x<20700.&&abs(p.y)<6549.){
          vec3 V=normalize(cameraPosition-land);
          float shimmer=sin(.65*p.x+.34*p.y+.88*clock+.65*b);
          float glint=pow(max(0.,dot(normalize(vec3(-1.,.14,-.25)),V)),110.);
@@ -65,11 +65,22 @@ function surface(scene){
        vec3 grass=mix(vec3(.047,.164,.097),vec3(.23,.38,.145),.5+.31*strata);
        vec3 terrain=mix(sand,grass,smoothstep(1.2,3.8,h+.63*strata));
        terrain=mix(terrain,vec3(.38,.215,.145),smoothstep(.11,.26,1.-N.y));
+       if(p.x>9400.){
+         float east=smoothstep(9400.,10600.,p.x);
+         float ridge=smoothstep(2050.,4860.,-p.y);
+         float dune=smoothstep(3020.,4790.,p.y);
+         float streak=.5+.5*sin(dot(p,vec2(.54,.31))+.62*strata);
+         float mineral=.67+.25*streak+.04*b;
+         terrain=mix(terrain,vec3(.24,.31,.39)*mineral,ridge*east);
+         terrain=mix(terrain,vec3(.7,.38,.19)*mineral,dune*east);
+         float snow=smoothstep(43.,58.,h+2.*strata);
+         terrain=mix(terrain,vec3(.78,.86,.92),snow*ridge*east);
+       }
        float slope=dot(N,vec3(-.52,.78,-.35));
        terrain*=mix(vec3(.38,.41,.59),vec3(1.),sun)*(.56+.56*slope);
        vec3 color=mix(sea,terrain,smoothstep(-.90,-.68,h+.056*b));
        color+=vec3(.45,.67,.68)*foam*(.54+.25*a);
-       if(p.x>6612.&&p.x<9950.&&abs(p.y)<6549.){
+       if(p.x>6612.&&p.x<20700.&&abs(p.y)<6549.){
          // The central quay transitions from riprap to staggered slate
          // pavers. Filter joints in screen space before the horizon.
          float quay=(1.-smoothstep(118.,380.,abs(p.y)))*smoothstep(-.16,.6,h)*smoothstep(7330.,7610.,p.x)*(1.-smoothstep(9080.,9370.,p.x));
@@ -109,7 +120,7 @@ export function buildOutskirts(scene,distant=false){
    const geo=new T.BufferGeometry()
    const attr=new T.BufferAttribute(new Float32Array(3*side*side),3).setUsage(T.DynamicDrawUsage)
    geo.setAttribute('position',attr);geo.setIndex(indices)
-   geo.boundingSphere=new T.Sphere(new T.Vector3(tile/2,10,tile/2),Math.hypot(tile*.71,44))
+   geo.boundingSphere=new T.Sphere(new T.Vector3(tile/2,32,tile/2),Math.hypot(tile*.71,77))
    const mesh=new T.Mesh(geo,mat)
    scene.add(mesh)
    return mesh
@@ -169,6 +180,6 @@ export function buildOutskirts(scene,distant=false){
      mesh.visible=true
      if(mesh.position.x!==i*tile||mesh.position.z!==j*tile)move(mesh,i,j)
    }
-   if(distant&&mat&&x>6130&&x<10520&&abs(z)<7000)horizon(ix,iz)
+   if(distant&&mat&&x>6130&&x<21300&&abs(z)<7000)horizon(ix,iz)
  }
 }

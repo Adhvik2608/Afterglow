@@ -24,7 +24,7 @@ export function bridgeLayout(road){
 }
 export function bridgeSolids(X,Z,walls){
  for(const road of riverRoads()){
-   if(road.id<4)continue
+   if(!road.bridge)continue
    const m=riverSample(road,bridgeMid(road))
    if((X-m.x)**2+(Z-m.z)**2>480**2)continue
    const {edge,start,end,arch,feet}=bridgeLayout(road)

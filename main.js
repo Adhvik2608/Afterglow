@@ -1,3 +1,4 @@
+import {crosshair,reticleSetting} from './crosshair.js'
 import {CpuMonitor} from './graph.js'
 import {createDirector} from './director.js'
 import {startRush,completeRush,resultCard} from './rush.js'
@@ -23,15 +24,21 @@ import {drawRival,hud,flat,timecode,finalShot,section} from './overlay.js'
 import {createAudio} from './sound.js'
 import {selectRoute,bend,tourInput,tourControls} from './track.js'
 import {Quality,TourReport} from './quality.js'
-import {tuning,tuningMenu} from './input-tuning.js'
+import {validateOptions} from './settings-schema.js'
+import {pauseMenu} from './pause-menu.js'
+import {autoSave,commit} from './save.js'
 import {RaceInput} from './controls.js'
 const $=id=>document.getElementById(id),web=$('web'),canvas=$('surface'),fx=$('fx'),ctx=canvas.getContext('2d'),effects=fx.getContext('2d')
 let store={}
 try{store=JSON.parse(localStorage.getItem('vesper.afterglow.racing.v2')||'{}')||{}}catch{}
 const cpu=new CpuMonitor()
-const settings=Object.assign({...tuning,touchLayout:'stick',touchGain:1,touchSide:'left',touchBuzz:true,hoverLook:true,arrowStrafe:false,syncCap:false,adaptive:true,bindings:{},subtitles:true,station:0,palette:'default',assist:'partial',scale:1,stable:false,difficulty:'pro',bestGhost:false,stats:false,camera:2,mute:false,radio:true,quality:'auto',pacing:'quality',cap:40,resolution:1,interpolate:true,bloom:true,volumetric:true,grade:true,sharpen:true,visor:true,wheel:'buttons',windowMode:'window',transmission:'auto',abs:true,tcs:true,stm:true,ffb:false},store.settings||{})
+const settings=validateOptions(store.settings)
 // Older saves wrote Drag even when the player had never selected it.
-if(!settings.lookRevision){settings.hoverLook=true;settings.lookRevision=1}
+if(!(settings.lookRevision>=2)){settings.hoverLook=true;settings.lookRevision=2}
+if(!reticleSetting[2].includes(settings.crosshair))settings.crosshair='simple'
+const sight=crosshair(settings)
+autoSave(settings.autosave)
+settings.display='window'
 function persist(){
  store.settings=settings
  try{localStorage.setItem('vesper.afterglow.racing.v2',JSON.stringify(store))}catch{if(!store.warned){store.warned=true;toast('Browser storage unavailable. Progress lasts for this session.')}}
@@ -39,28 +46,7 @@ function persist(){
 function bank(){return store.cash||0}
 function earn(n){store.cash=Math.max(0,Math.round(bank()+n));if(n>0)rewardRP(n);persist()}
 attachWallet(bank,earn)
-const remaps={KeyW:'Accelerate',KeyS:'Brake',KeyA:'Steer left',KeyD:'Steer right',KeyX:'Boost',KeyQ:'Downshift',KeyE:'Upshift',KeyB:'Clutch'}
-let binding='',startSlot=8
-function mapCode(code){
- if(game==='home'||screen)return code
- return settings.bindings[code]||code
-}
-function makeBindings(){
- let out=''
- for(const key in remaps){
-   const from=Object.keys(settings.bindings).find(k=>settings.bindings[k]===key)||key
-   out+='<div class="setting"><label>'+remaps[key]+'</label><button data-bind="'+key+'">'+from.slice(3)+'</button></div>'
- }
- return out
-}
-function rebind(code){
- if(code==='Escape'){binding='';panel('bindings');return}
- if(!/^Key[A-Z]$/.test(code)||/^(Key[CGHIFJKLMNOPRTUVYZ])$/.test(code)){toast('Choose an unreserved letter');return}
- const from=Object.keys(settings.bindings).find(k=>settings.bindings[k]===binding)||binding
- const other=settings.bindings[code]||code
- settings.bindings[from]=other;settings.bindings[code]=binding
- binding='';persist();panel('bindings')
-}
+let startSlot=8
 const cash=n=>'$'+n.toLocaleString('en-US')
 let noticeTimer
 function toast(message){
@@ -87,7 +73,7 @@ let stage=clamp(store.stage||1,1,20),dirty=true,touch=matchMedia('(pointer:coars
 let q,report=null,g,acc=0,lastPaint=-1,deadline=0,statsLast=-1,wasFlat=false,flatMode=0,ready=false,dropAfter=0
 import {setClimate} from './climate.js'
 import {relocate} from './sandbox.js'
-import {riverStops} from './river-plan.js'
+import {riverStops,inRiver} from './river-plan.js'
 const keys=new RaceInput(),bot=tourControls(),options=['rush','race','heist','multi','evolve','aurora']
 const meter=$('meterBox'),panelEl=$('panel'),levelButtons=[...document.querySelectorAll('[data-level]')]
 let gpu=null,preview=false,prepared='',preparing=false,compileJob=0
@@ -113,7 +99,7 @@ options.forEach((key,i)=>{
    return
  }
  const label=['Race','Free roam','Multiplayer','Evolution','Aurora Reach'][i-1]
- button(key,()=>i===5?reach(true,true):i===2?cityPlay():i===3?panel('multiplayer'):garage(['solo','','multi','evolution'][i-1]),icon(['flag','city','live','layers','city'][i-1])+label+'<span class="tail"><small>'+['9 circuits','25 districts','Co-op + GP','20 stages','After Hours'][i-1]+'</small>'+icon('right')+'</span>')
+ button(key,()=>i===5?reach(true,true):i===2?cityPlay():i===3?panel('multiplayer'):garage(['solo','','multi','evolution'][i-1]),icon(['flag','city','live','layers','city'][i-1])+label+'<span class="tail"><small>'+['9 circuits','25 districts','Co-op + GP','20 stages','25 districts'][i-1]+'</small>'+icon('right')+'</span>')
  $(key).addEventListener('pointerenter',()=>{if(!screen)select(i)})
  $(key).addEventListener('focus',()=>select(i))
 })
@@ -167,18 +153,30 @@ button('profile',()=>panel('settings'));button('prev',()=>changeStage(stage+1),i
 button('stage',()=>panel('stages'));button('pauseBtn',pause,icon('pause'));button('help',()=>panel('help'))
 button('cover',home);button('tour',()=>panel('tour'));button('collection',()=>cityPlay('garage'));button('routeBadge',()=>garage('solo'))
 stageUI()
+function graphicsArea(){
+ const ar=settings.aspect==='auto'?W/H:settings.aspect.split(':').reduce((a,b)=>a/b)
+ const h=Math.round(Math.min(H,W/ar)),w=Math.round(h*ar)
+ for(const c of [web,canvas]){
+   c.style.width=w+'px';c.style.height=h+'px';c.style.margin='auto'
+   c.style.filter=settings.brightness===100?'none':'brightness('+settings.brightness+'%)'
+ }
+ return [w,h]
+}
 function layout(){
  W=innerWidth;H=innerHeight
- ratio=Math.min(devicePixelRatio||1,1.36,1950/W,1230/H)
+ ratio=Math.min(devicePixelRatio||1,2,3840/W,2160/H)
+ if(q.phone||q.limited)ratio=Math.min(ratio,1.5,2048/W,1280/H)
  if(q.profile==='eco')ratio=Math.min(1,ratio)
  flatMode=0
  fx.width=Math.round(W*ratio);fx.height=Math.round(H*ratio)
  document.documentElement.style.setProperty('--scale',settings.scale)
  $('profile').innerHTML=meterIcon+profileNames[q.profile]
- three?.resize(W,H,q);dirty=true
+ three?.resize(...graphicsArea(),q);dirty=true
 }
 function clear(c){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,c.canvas.width,c.canvas.height);c.setTransform(ratio,0,0,ratio,0,0)}
 function hidePanel(){
+ desk.close()
+ document.body.classList.toggle('noDriveHUD',!!roam&&!settings.hud)
  screen='';$('veil').hidden=true;panelEl.innerHTML='';keys.clear()
  $('touch').hidden=!touch||game==='home'
  dirty=true;last=performance.now();deadline=0;lastPaint=-1
@@ -216,7 +214,7 @@ function cityPlay(mode='cruise'){
  if(roam){roam.g.director?.dispose();roam.dispose();roam=null}
  previousGame=null;releaseCircuit();q.stage(1);q.reset();q.instances=0;cpu.clear()
  selectRoute(true)
- game='roam';try{roam=createRoam(three?.renderer,q,settings.difficulty,settings,mode);g=roam.g;g.bindings=settings.bindings;g.persistPhone=persist;g.phoneSettings=()=>panel('settings');g.director=createDirector(g,toast);g.profile=q.profile;g.qualityLevel=q.level}catch(error){fallback(error);return}
+ game='roam';try{roam=createRoam(three?.renderer,q,settings.difficulty,settings,mode,keys.mouse);g=roam.g;g.preferences=settings;g.bindings={};roam.syncControls();if(store.settings?.population!==undefined)g.density=settings.population;else settings.population=g.density;g.persistPhone=persist;g.phoneSettings=()=>panel('settings');g.director=createDirector(g,toast);g.profile=q.profile;g.qualityLevel=q.level}catch(error){fallback(error);return}
  keys.clear();keys.configure(settings)
  report=null;view=0;dirty=true;acc=0;statsLast=-1000
  hidePanel();$('home').hidden=true;$('hud').hidden=false
@@ -232,7 +230,8 @@ function reach(launch=false,afterHours=false){
    g.climate.visual=20.25;g.cloud=.09;g.mist=.018;g.sunset=g.day=g.rain=0;g.wetness=1
  }else if(launch){g.clock='Sunset';g.sunset=1;g.rain=g.day=g.wetness=0;setClimate(g,'Clear',6.52,true)}
  g.sight=null;g.pin=null;g.pinLabel=''
- toast('Prism Bridge   /   Aurora Reach')
+ if(launch||!g.shared&&g.clock==='Cycle')g.regionalWeather=true
+ toast('Aurora Reach   /   J for night runs   ·   T for map')
 }
 async function connect(code,duel=false){
  const token=++generation
@@ -427,49 +426,81 @@ function roll(dt){
  }
  g.s=g.grid[0].s
 }
-const settingsList=[
- ['touchSide','Steering hand',['left','right'],['Left','Right']],
- ['touchGain','Touch response',[1,1.22,.78],['Standard','Quick','Precise']],
- ['touchBuzz','Phone vibration',[true,false],['On','Off']],
- ['touchLayout','Touch steering',['stick','arrows'],['Joystick','Arrows']],
- ['quality','Graphics',['auto','eco','mp','balanced','showcase'],['Auto','iGPU-Survival','Balanced-MP','High-Upscale','Ultra-Ref']],
- ['pacing','Frame pacing',['quality','lock','ls'],['Quality','100 FPS Lock','Lossless Scaling']],
- ['cap','LS base cap',[30,40,50,60],['30 FPS','40 FPS','50 FPS','60 FPS']],
- ['windowMode','LS display',['window','borderless'],['Windowed','Borderless preference']],
- ['syncCap','Game V-Sync cap',[false,true],['Off','Match display']],
- ['adaptive','Dynamic scale',[true,false],['Auto · p95','Fixed']],
- ['resolution','Scale ceiling',[1,.85,.7,.55,.35],['100%','85%','70%','55%','35%']],
- ['interpolate','Race motion',[true,false],['Interpolated','Native steps']],
- ['stats','Performance meter',[false,true],['Off','On']],
- ['bloom','Emissive bloom',[false,true],['Off','Adaptive']],
- ['volumetric','Volumetric light',[false,true],['Off','Adaptive']],
- ['grade','Color grading',[false,true],['Off','Adaptive']],
- ['sharpen','Spatial upscale',[true,false],['Adaptive sharp','Bilinear']],
- ['visor','Visor droplets',[true,false],['Adaptive','Off']],
- ['subtitles','Radio subtitles',[true,false],['On','Off']],
- ['camera','Starting race view',[2,0,1,4],['Driver','Chase','Wide','Broadcast']],
- ['transmission','Race gearbox',['auto','manual','clutch'],['Automatic','Manual','Manual + clutch']],
- ['abs','Race ABS',[true,false],['On','Off']],
- ['tcs','Race TCS',[true,false],['On','Off']],
- ['stm','Race stability',[true,false],['On','Off']],
- ['wheel','Wheel pedals',['buttons','split','combined'],['Triggers','Axes 2 + 3','Shared axis 2']],
- ['ffb','Controller rumble',[false,true],['Off','On']],
- ['assist','Steering assist',['partial','full','off'],['Partial','Full','Off']],
- ['radio','Station audio',[true,false],['On','Off']],
- ['bestGhost','Personal best ghost',[false,true],['Off','On']],
- ['hoverLook','Mouse look',[false,true],['Drag','Hover']],
- ['arrowStrafe','On-foot arrows',[false,true],['Turn','Move sideways']],
- ...tuningMenu,
- ['stable','Steady camera',[false,true],['Off','On']],
- ['palette','Color vision',['default','protanopia','deuteranopia','tritanopia'],['Standard','Protanopia','Deuteranopia','Tritanopia']],
- ['scale','HUD text',[1,1.25,1.5],['100%','125%','150%']]
-]
+const desk=pauseMenu(panelEl,settings,{
+ quality:()=>q,persist,save:()=>commit(true),tick(){sounds.setup();sound('click')},
+ context:()=>({roam:!!roam,resume:game!=='home',place:roam&&inRiver(g.x,g.z)?'Aurora Reach':'Vesper Bay',
+   driver:roam?g.drivers[g.driver].name:'Vesper Bay GP',status:roam?g.vehicle.name+'  /  '+cash(bank()):cash(bank()),
+   activity:g.activity?.active?g.activity.event.name+' · '+g.activity.event.tip:''}),
+ back:closePanel,run(act){panelAction({dataset:{act}})},
+ draw(){if(game!=='home'){paint(performance.now(),false);meter.hidden=true}},
+ apply(changed){
+   const has=k=>changed.includes(k)
+   autoSave(settings.autosave)
+   if(has('autosave')&&settings.autosave)commit(true)
+   if(has('pacing')&&settings.pacing==='ls'){settings.syncCap=false;settings.stats=true}
+   if(has('mouseSteering')||has('mouseSteerGain'))keys.mouse.reset()
+   if(has('station'))sounds.next(false,settings.station)
+   if(has('mute')){$('mute').innerHTML=icon(settings.mute?'mute':'sound');$('mute').setAttribute('aria-pressed',String(settings.mute))}
+   sounds.mix();keys.configure(settings);g.stable=settings.stable
+   if(roam){
+     if(has('population'))g.density=settings.population
+     if(!settings.voice||has('ptt')||settings.mute)g.voiceRoom?.stop()
+     g.preferences=settings;roam.syncControls()
+   }
+   if(has('touchLayout')||has('touchSide')){makeTouch();$('touch').hidden=true}
+   if(changed.some(k=>['quality','resolution','pacing','cap','adaptive','bloom','grade','volumetric','shader','post','shadows','reflections','distanceScale','extension','aa','outputSize','sharpen'].includes(k))){
+     q.configure(settings);q.stage(g.p)
+   }
+   document.body.classList.toggle('noDriveHUD',!!roam&&!settings.hud)
+   layout()
+   if(game!=='home'){paint(performance.now(),false);meter.hidden=true}
+   if(has('display')){
+     if(settings.display==='fullscreen'&&!document.fullscreenElement)
+       return document.documentElement.requestFullscreen?.()||Promise.reject(new Error('No fullscreen API'))
+     if(settings.display!=='fullscreen'&&document.fullscreenElement)return document.exitFullscreen()
+   }
+ }
+})
+// Normalize physical inputs once, before the garage, phone and walk listeners.
+// Menu navigation always uses physical keys and stays usable after a remap.
+const mappedEvents=new WeakSet()
+function sendBound(e,code,down){
+ e.preventDefault();e.stopImmediatePropagation()
+ const evt=new KeyboardEvent(down?'keydown':'keyup',{code,key:code,bubbles:true,cancelable:true,shiftKey:e.shiftKey,repeat:e.repeat})
+ mappedEvents.add(evt);window.dispatchEvent(evt)
+}
+function controlKey(e){
+ if(e.metaKey||e.ctrlKey||e.altKey||mappedEvents.has(e))return
+ const down=e.type==='keydown'
+ if(desk.active){
+   e.preventDefault();e.stopImmediatePropagation()
+   if(down&&(!e.repeat||/^(Arrow|Key[WASD])/.test(e.code)))desk.input(e.code)
+   return
+ }
+ if(screen||game==='home'||e.target?.matches?.('input,select,textarea')||document.querySelector('dialog[open]'))return
+ const code=settings.bindings[e.code]
+ if(code&&code!==e.code)sendBound(e,code,down)
+}
+for(const name of ['keydown','keyup'])window.addEventListener(name,controlKey,true)
+for(const name of ['pointerdown','pointerup'])window.addEventListener(name,e=>{
+ if(![1,3,4].includes(e.button)||e.pointerType!=='mouse')return
+ const key='Mouse'+e.button
+ if(desk.binding&&name==='pointerdown'){e.preventDefault();e.stopImmediatePropagation();desk.input(key);return}
+ if(screen||game==='home'||!settings.bindings[key])return
+ if(name==='pointerup'||e.target===web||e.target===canvas)sendBound(e,settings.bindings[key],name==='pointerdown')
+},true)
+window.addEventListener('keydown',e=>{
+ if(e.code!=='Period'||!settings.voice||!g?.voiceRoom||screen||g.handOpen||g.garage||g.netMenu||document.querySelector('dialog[open]'))return
+ e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)g.voiceRoom.press()
+},true)
+window.addEventListener('keyup',e=>{if(e.code==='Period'&&settings.ptt)g?.voiceRoom?.stop()},true)
+document.addEventListener('fullscreenchange',()=>{settings.display=document.fullscreenElement?'fullscreen':'window';if(ready)layout()})
 function actions(data){
  return data.map(([label,id],i)=>'<button data-act="'+id+'" class="'+(i?'sub':'primary')+'">'+label+'</button>').join('')
 }
 function help(){
  const table=(title,rows)=>'<div><h3>'+title+'</h3>'+rows.map(([key,name])=>'<div class="helpLine"><span>'+name+'</span><kbd>'+key+'</kbd></div>').join('')+'</div>'
- return '<p><strong>Free roam</strong> · In solo Free roam, O takes you to Copper Ridge. Shift + O takes you to Sunset Dunes. Press 9 for Prism Bridge, 0 for the phone or 8 for detailed navigation and floor plans. Drag with either mouse button to look. Home centers the camera. On foot, use ← and → to turn, A and D to move sideways, and Q and E to look around. Press the backtick key to capture or release your mouse. You can switch to hover look and sideways arrows in Settings. Move with WASD, hold Shift to sprint and press Space to jump. T opens the world map. Press / for the city guide. Y enters, talks or uses a counter. Inside, T opens services, shifts and deliveries. Hold Tab for drivers or Z for actions. F enters or exits. J jumps or vaults. Ctrl crouches. K takes cover. I opens photo mode. L replays recent driving. Drag to orbit and scroll to zoom. Press 1–7 to tune the radio and U for subtitles. In a solo GP, Y cycles the next pit stop between wet, slick and stay out.</p><div class="gridHelp">'+table('Keyboard',[['W / ↑','Accelerate'],['A D / ← →','Steer'],['S / ↓ / Space','Brake'],['Shift / X','Boost'],['C','Cycle camera'],['Hold R','Look behind'],['[  ]','Quick Race stage'],['M / N','Mute / Radio'],['P / F3','Performance meter'],['Esc','Pause']])+table('Gamepad',[['RT / A','Accelerate'],['Left stick','Steer'],['LT / B','Brake'],['X','Boost'],['Y','Cycle camera'],['LB','Look behind'],['Menu','Pause'],['D-pad','Navigate menus'],['A / B','Select / Back'],['LB / RB','Rival level on menu']])+'</div><p><strong>Free roam</strong> · G opens the garage, F enters or exits, V switches drivers. Choose Heist to play City Heist. Follow the map to a job, lose the police and take the loot to the drop. S reverses and Space is the handbrake. <strong>Multiplayer</strong> supports free roam, a shared heist and two-player circuit racing. Send the invite, then both select Ready. <strong>Evolution</strong> transforms the circuit through all 20 stages. Stay in a rival’s slipstream to replenish boost. Brake before tight corners and watch the side arrows for a car alongside.</p><p><strong>Manual gearbox</strong> · Q and E shift down and up. Hold B to operate the clutch. <strong>Ghost challenges</strong> &nbsp; Finish a race and copy the challenge link. Your friend races the same event against your recorded line in cyan. Enable Personal best ghost in Settings to chase your best time next race.</p>'
+ return '<p><strong>Free roam</strong> · In solo Free roam, O takes you to Copper Ridge. Shift + O takes you to Sunset Dunes. Press 9 for Prism Bridge, 0 for the phone or 8 for detailed navigation and floor plans. Press comma to toggle mouse steering while driving. Move left or right to steer and right-drag to look. A/D take priority. With mouse steering off, use Free look or Hold to drag. Click the road to capture or release. Home centers the camera. On foot, use ← and → to turn, A and D to move sideways, and Q and E to look around. Press the backtick key to capture or release your mouse. Settings also offers hold to drag and sideways arrows. Move with WASD, hold Shift to sprint and press Space to jump. T opens the world map. Press / for the city guide. Y enters, talks or uses a counter. Inside, T opens services, shifts and deliveries. Hold Tab for drivers or Z for actions. F enters or exits. J jumps or vaults. Ctrl crouches. K takes cover. I opens photo mode. L replays recent driving. Drag to orbit and scroll to zoom. Press 1–7 to tune the radio and U for subtitles. In a solo GP, Y cycles the next pit stop between wet, slick and stay out.</p><div class="gridHelp">'+table('Keyboard',[['W / ↑','Accelerate'],['A D / ← →','Steer'],['S / ↓ / Space','Brake'],['Shift / X','Boost'],['C','Cycle camera'],['Hold R','Look behind'],['[  ]','Quick Race stage'],['M / N','Mute / Radio'],['P / F3','Performance meter'],['Esc','Pause']])+table('Gamepad',[['RT / A','Accelerate'],['Left stick','Steer'],['LT / B','Brake'],['X','Boost'],['Y','Cycle camera'],['LB','Look behind'],['Menu','Pause'],['D-pad','Navigate menus'],['A / B','Select / Back'],['LB / RB','Rival level on menu']])+'</div><p><strong>Free roam</strong> · G opens the garage, F enters or exits, V switches drivers. Choose Heist to play City Heist. Follow the map to a job, lose the police and take the loot to the drop. S reverses and Space is the handbrake. <strong>Multiplayer</strong> supports free roam, a shared heist and two-player circuit racing. Send the invite, then both select Ready. <strong>Evolution</strong> transforms the circuit through all 20 stages. Stay in a rival’s slipstream to replenish boost. Brake before tight corners and watch the side arrows for a car alongside.</p><p><strong>Manual gearbox</strong> · Q and E shift down and up. Hold B to operate the clutch. <strong>Ghost challenges</strong> &nbsp; Finish a race and copy the challenge link. Your friend races the same event against your recorded line in cyan. Enable Personal best ghost in Settings to chase your best time next race.</p>'
 }
 let finishInfo=null
 function podium(){
@@ -501,6 +532,14 @@ async function copyDuel(btn){
 function panel(type){
  if(g?.reel?.actor){g.reel.actor=null;$('hud').hidden=false;type='finish'}
  document.exitPointerLock?.();screen=type;keys.clear();$('touch').hidden=true;$('veil').hidden=false;meter.hidden=true
+ desk.close()
+ g?.voiceRoom?.stop()
+ if(type==='settings'||type==='pause'&&roam){
+   if(settings.display==='fullscreen'&&!document.fullscreenElement)settings.display='window'
+   if(roam)settings.population=g.density
+   $('notice').classList.remove('visible')
+   desk.open(type);return
+ }
  let h='',title='',tag='Vesper  /  Afterglow'
  if(type==='multiplayer'){
   tag='Online  /  Vesper Bay';title='Multiplayer'
@@ -508,14 +547,9 @@ function panel(type){
  }else if(type==='sync'){
   title='Cloud saves'
   h='<section class="syncTools"><div>Save your garage slots and race progress as one encrypted copy. Keep the code private. Anyone with it can restore or delete the backup. Clearing this field creates a new code on upload.</div><input id="saveCode" aria-label="Cloud save recovery code" autocomplete="off" placeholder="New save or paste private code"><button data-cloud="put">Back up</button><button data-cloud="copy">Copy code</button><button data-cloud="get">Retrieve</button><button data-cloud="undo">Local rollback</button><button data-cloud="delete">Delete cloud copy</button><p role="status">Cloud storage is optional. No automatic uploads.</p><button data-cloud="apply" hidden>Restore and reload</button></section>'+actions([['Back','settings']])
- }else if(type==='bindings'){
-  title='Driving keys';h='<p>Choose a control and press a letter. Existing driving keys swap. Arrow keys remain available.</p>'+makeBindings()+actions([['Done','settings'],['Reset bindings','resetKeys']])
  }else if(type==='pause'&&g.rush){
   title='Neon Rush';tag='1 lap   /   Vesper GP'
   h='<p>Drive through the ten light gates. Hit the orange center for more points and boost. Each gate in a chain earns a larger bonus. Finish fast and avoid contact for extra points.</p>'+actions([['Resume','resume'],['Restart sprint','restart'],['Settings','settings'],['Main menu','home']])
- }else if(type==='pause'&&roam){
-  title='Vesper Bay';tag='Free roam   /   '+settings.difficulty
-  h='<p>Press / to find places. T opens the map outside and services indoors. F steps out or gets in. Y enters a nearby door or uses the counter. G opens the garage. V swaps drivers. Select Heist in the garage for getaway jobs. Hold S to reverse, Space to slide and Shift to boost.</p><div class="resultLine">Earnings<strong>'+cash(bank())+'</strong></div>'+actions([['Resume','resume'],['World map · T','openAtlas'],['Online free roam','crewCruise'],['Co-op heist','crewJob'],['Instant replay','replay'],['Controls','help'],['Settings','settings'],['Restart free roam','restartCity'],['Main menu','home']])
  }else if(type==='pause'){
   title='Paused';tag=(g.city?'Shore Drive':g.tour?'Auto tour':g.evo?'Evolution':'Quick race')+'   /   '+g.difficulty
   let items=[['Resume','resume'],['Controls','help'],['Settings','settings']]
@@ -528,10 +562,6 @@ function panel(type){
  }else if(type==='stages'){
   title='Visual stages';tag='Quick race   /   Vesper GP'
   h='<div id="stageGrid">'+Array.from({length:20},(_,i)=>{let p=20-i;return '<button class="stagePick '+(p===stage?'active':'')+'" data-stage="'+p+'"><b>P'+p+'</b>'+(p===1?'Afterglow':p===20?'Base':'+ '+stages[p])+'</button>'}).join('')+'</div><input type="range" min="1" max="20" aria-label="Stage" id="range" value="'+(21-stage)+'"><div class="splitActions">'+actions([['Apply P'+stage,'apply'],[game==='home'?'Auto tour':'Cancel',game==='home'?'tour':'close']])+'</div>'
- }else if(type==='settings'){
-  title='Settings';tag='Active profile  /  '+profileNames[q.profile]
-  h=settingsList.map(([k,label,values,names])=>(k==='hoverLook'?'<h3 class="settingsTitle">Movement and view</h3>':k==='camera'?'<h3 class="settingsTitle">Driving</h3>':k==='resolution'?'<p class="controlsNote">The game can cap FPS to the detected refresh rate. The browser always controls actual V-Sync. Maximize the browser for borderless play. Enable frame generation in the external Lossless Scaling app. Physics runs at 60 Hz. Motion interpolation smooths positions between steps.</p>':'')+'<div class="setting"><label for="set-'+k+'">'+label+'</label><button data-setting="'+k+'" id="set-'+k+'">'+names[values.indexOf(settings[k])]+icon('right')+'</button></div>').join('')+'<p class="hint">Adaptive effects wait for frame-time headroom. iGPU-Survival uses simulated reflections. 100 FPS Lock sets a target and depends on your hardware and display.</p>'+actions([['Done','close'],...(game==='home'?[['Auto tour & benchmark','tour']]:[])])
-  h=actions([['Driving keys','bindings'],...(game==='home'?[['Cloud saves','sync']]:[])])+h
  }else if(type==='help'){
   title='Controls';h=help()+actions([['Got it','close']])
  }else if(type==='duel'){
@@ -576,8 +606,7 @@ function panel(type){
  }
 }
 function closePanel(){
- binding=''
- if(screen==='bindings'||screen==='sync'){panel('settings');return}
+ if(screen==='sync'){panel('settings');return}
  if(screen==='leaving')hidePanel()
  else if(['finish','duel','join','lobby','failed','left','connecting','liveResult'].includes(screen))home()
  else if(game!=='home'&&screen!=='pause')panel('pause')
@@ -589,11 +618,15 @@ function takeOver(){g.auto=false;bot.clear();toast('You have control')}
 let panelPress=false
 window.addEventListener('pointerdown',e=>{panelPress=$('veil').contains(e.target)},true)
 $('veil').onclick=e=>{
+ if(desk.active){if(e.target===$('veil'))desk.input('Escape');return}
  if(e.detail&&!panelPress)return
  let btn=e.target.closest('button')
  if(!btn){if(e.target===$('veil'))closePanel();return}
+ panelAction(btn)
+}
+function panelAction(btn){
  sounds.setup();sound('click')
- let {act,stage:pick,setting,change}=btn.dataset
+ let {act,stage:pick,change}=btn.dataset
  if(btn.dataset.route){
   chosen=btn.dataset.route
   for(const item of panelEl.querySelectorAll('[data-route]'))item.setAttribute('aria-pressed',String(item.dataset.route===chosen))
@@ -605,10 +638,9 @@ $('veil').onclick=e=>{
    if(!roam)cityPlay();else{hidePanel();if(g.room)g.atlas?.leave()}
    g.meet?.menu(act==='crewJob'?'Heist':'Cruise');return
  }
+ if(act==='nightRuns'){hidePanel();keys.clear();g.activity.menu(true);return}
  if(act==='openAtlas'){hidePanel();if(g.room)g.atlas?.leave();g.atlas?.open();return}
  if(act==='preset'){chosenStage=localStage[venue(chosen).preset];courseSettings();return}
- if(btn.dataset.bind){binding=btn.dataset.bind;btn.textContent='Press a key';return}
- if(act==='resetKeys'){settings.bindings={};if(roam)g.bindings=settings.bindings;binding='';persist();panel('bindings');return}
  if(act==='replay'){hidePanel();g.director.start();return}
  if(act==='pit'){requestStop(g);panel('pause');return}
  if(act==='replayRush'&&g.rush&&g.reel.used>42){
@@ -631,20 +663,7 @@ $('veil').onclick=e=>{
  if(change){if(change!==g.difficulty){clearChallenge();difficulty(change);persist();launch(selected,g.tour)}return}
  if(act==='apply')pick=21-Number($('range').value)
  if(pick){changeStage(+pick);hidePanel()}
- else if(setting){
-  let [k,l,v,n]=settingsList.find(([v])=>v===setting),i=(v.indexOf(settings[k])+1)%v.length
-  settings[k]=v[i];btn.innerHTML=n[i]+icon('right')
-  if(k==='pacing'&&v[i]==='ls'){
-    if(settings.windowMode==='window'&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})
-    settings.syncCap=false;$('set-syncCap').innerHTML='Off'+icon('right')
-    settings.stats=true;$('set-stats').innerHTML='On'+icon('right')
-  }
-  if(k==='windowMode'&&settings.pacing==='ls'&&settings.windowMode==='window'&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})
-  if(['quality','pacing','cap','adaptive','resolution','bloom','volumetric','grade'].includes(k)){q.configure(settings);q.stage(g.p);layout();panelEl.querySelector('.eyebrow').textContent='Active profile  /  '+profileNames[q.profile]}
-  if((k==='transmission'&&game==='race')||(k==='touchLayout'||k==='touchSide')&&game!=='home'){makeTouch();$('touch').hidden=true}
-  keys.configure(settings);g.stable=settings.stable
-  persist()
- }else if(act==='home')home()
+ else if(act==='home')home()
  else if(act==='accept'){difficulty(invited.difficulty);launch(invited.mode,false,invited)}
  else if(act==='share')copyDuel(btn)
  else if(act==='restart')launch(selected,g.tour,g.invited?invited:null,null,!!g.qualifying,startSlot)
@@ -687,6 +706,15 @@ function event(name,amount){
   else panel('finish')
  }
 }
+// Open-world input handles pointer lock and camera gestures. Circuit races
+// use the same wheel response with windowed input, independently of cameras.
+window.addEventListener('mousemove',e=>{
+ if(game!=='race'||!settings.mouseSteering)return
+ if(screen||g.auto||g.finished||g.reel?.actor||e.sourceCapabilities?.firesTouchEvents||
+    (e.target!==web&&e.target!==canvas)){keys.mouse.reset();return}
+ keys.mouse.windowMove(e.clientX,innerWidth)
+})
+document.addEventListener('mouseleave',()=>{if(game==='race')keys.mouse.reset()})
 function command(k,pad=false){
  if(!ready)return
  sounds.setup()
@@ -694,11 +722,19 @@ function command(k,pad=false){
  if(roam&&!screen){
     if(k==='KeyT'&&g.room){keys.clear();g.atlas?.interact();return}
     if(k==='Slash'&&!g.room){keys.clear();g.atlas?.guide();return}
+    if(k==='Backspace'&&!g.garage&&!g.photo&&!g.radial&&!g.handOpen){keys.clear();g.activity.recover();return}
+    if(k==='KeyJ'&&!g.room&&!g.walking&&!g.garage&&!g.radial&&!g.photo&&!g.handOpen){keys.clear();g.activity.menu();return}
     if(k==='KeyT'&&!g.room){keys.clear();g.atlas?.open();return}
     if(k==='KeyY'||k==='Enter'&&(g.room||g.nearPlace)){g.atlas?.use();return}
     if(g.room&&k==='Escape'){if(g.wheelTrip)g.atlas?.use();else g.atlas?.leave();keys.clear();return}
     if(g.room&&k==='KeyC'){toast(g.atlas.cycleView());return}
     if(g.room&&['KeyG','KeyL','KeyC','KeyH','KeyF'].includes(k))return
+ }
+ if(!screen&&game!=='home'&&k==='Comma'&&!g.walking&&!g.room&&!g.garage&&!g.netMenu&&!g.handOpen&&!g.radial&&!g.photo&&!document.querySelector('dialog[open]')){
+   settings.mouseSteering=!settings.mouseSteering
+   keys.mouse.reset();persist()
+   toast(settings.mouseSteering?'Mouse steering on   /   A and D override':'Mouse steering off   /   Keyboard steering')
+   return
  }
  if(k==='KeyM'){mute();return}
  if(k==='F11'){full();return}
@@ -741,11 +777,12 @@ function command(k,pad=false){
    toast(['Third person','Over shoulder','Wide exploration','First person'][p.pov])
    return
  }
- if(k==='KeyC'&&g.p<17&&three){view=roam?(view+1)%3:view===2?4:view===4?0:view+1;toast(['Chase camera','Wide camera','Driver’s seat','','Broadcast'][view])}
+ if(k==='KeyC'&&g.p<17&&three){view=roam?(view+1)%3:view===2?4:view===4?0:view+1;toast(['Chase camera','Wide camera','Driver’s seat','','F1 Special'][view])}
  if(k==='KeyH'&&!g.live)panel('help')
  if(!roam&&!g.rush&&!g.live&&!g.evo&&!g.qualifying&&!g.city&&(k==='BracketLeft'||k==='BracketRight'))changeStage(g.p+(k==='BracketLeft'?1:-1))
 }
 function padCommand(k){
+ if(desk.active){desk.input(k==='KeyA'?'KeyQ':k==='KeyD'?'KeyE':k);return}
  if(roam&&!screen&&!g.handOpen&&!g.garage&&!g.photo&&!g.radial&&!g.room&&(k==='KeyF'||k==='Jump')){
    roam.padAction(k);return
  }
@@ -753,7 +790,7 @@ function padCommand(k){
  command(k,true)
 }
 window.addEventListener('keydown',e=>{
- if(!roam||screen||binding||e.ctrlKey||e.metaKey||e.altKey)return
+ if(!roam||screen||e.ctrlKey||e.metaKey||e.altKey)return
  if(g.handOpen){
    e.stopImmediatePropagation()
    if(['Escape','Digit8','Digit0'].includes(e.code)){
@@ -767,13 +804,13 @@ window.addEventListener('keydown',e=>{
  }
 },true)
 window.addEventListener('keydown',e=>{
- if(binding){e.preventDefault();rebind(e.code);return}
  if((e.target.id==='saveCode'||e.target.id==='raceName')&&e.code!=='Escape')return
  if(!screen&&roam&&g.director.active){if(e.code==='KeyL'||e.code==='Escape')g.director.stop();return}
- let k=mapCode(e.code)
+ let k=e.code
  if(e.metaKey||e.ctrlKey||$('convoyPanel')?.open||roam&&g.garage)return
  if((e.target.id==='copyUrl'||e.target.id==='invite'||e.target.tagName==='SELECT')&&k!=='Escape')return
  if((k.startsWith('Arrow')&&document.activeElement!==$('range'))||k==='Space'||k==='F11'||k==='Enter'||k==='F3'||(k==='Tab'&&game!=='home'&&!screen))e.preventDefault()
+ if(!screen&&roam&&k==='Backspace'&&g.activity?.event?.aurora)e.preventDefault()
  if(!screen&&roam&&k==='F2'&&!g.room){
    e.preventDefault()
    if(!e.repeat)g.meet?.menu()
@@ -785,7 +822,7 @@ window.addEventListener('keydown',e=>{
  }
  if(!e.repeat)command(k)
 })
-window.addEventListener('keyup',e=>keys.delete(mapCode(e.code)))
+window.addEventListener('keyup',e=>keys.delete(e.code))
 window.addEventListener('pointerdown',()=>{keys.device='keys'},{capture:true})
 window.addEventListener('keydown',()=>{keys.device='keys'},{capture:true})
 window.addEventListener('gamepadconnected',()=>{keys.connected=true;toast('Gamepad connected')})
@@ -815,7 +852,7 @@ function meterUpdate(now,menu,isFlat){
  const drive=roam?'':Math.round(g.v*3.6)+' km/h  G'+g.gear+'  '+Math.round(g.rpm*15000)+' RPM  '+(Math.atan2(g.vx,Math.max(1,g.v))*57.296).toFixed(1)+'° slip'
  const temp=roam?'':'Tyre '+Math.round(g.tyreC)+'°C  Disc '+Math.round(25+g.rotorTemp[0]*925)+'°C  '+(settings.abs?'ABS ':'')+(settings.tcs?'TCS ':'')+(settings.stm?'STM':'')
  const perf='CPU p95 '+cpu.p95+' ms   sim '+cpu.sim.toFixed(1)+'   draw '+cpu.submit.toFixed(1)
- const pools=roam?'AI '+(g.trafficAI?.mode||'Local')+' · '+g.count+' cars   '+g.walkers+' walkers   L'+cpu.pressure:'Spray peak '+(q.sprayPeak||0)+'   Instance peak '+(q.activePeak||0)
+ const pools=roam?'AI '+(g.trafficAI?.mode||'Local')+' · '+g.count+' cars   '+g.walkers+' walkers   L'+cpu.pressure+(g.resolveMode?'  ·  '+g.resolveMode:''):'Spray peak '+(q.sprayPeak||0)+'   Instance peak '+(q.activePeak||0)
  meter.textContent=stageLine+'\n'+w+'×'+h+'  p50/95/99 '+q.p50+'/'+q.p95+'/'+q.p99+' ms\n'+draw+'\n'+memoryLine(gpu)+'\n'+perf+(isFlat?'':'\n'+pools)+(roam?'':'\n'+drive+'\n'+temp)+(settings.pacing==='ls'?'\nLS · External frame generation':'')
 }
 let lastHud=-10
@@ -854,12 +891,13 @@ function paint(now,menu){
      if(clip.active)clip.begin(worldTime)
      try{roam.planar(ctx,W,H,worldTime,q)}finally{if(clip.active)clip.end()}
   }else flatFrame(menu)
- }else if(roam){if(dirty)three.resize(W,H,q);const clip=g.director
+ }else if(roam){if(dirty)three.resize(...graphicsArea(),q);const clip=g.director
    if(clip.active){clip.begin(worldTime);try{roam.draw(worldTime,0,q)}finally{clip.end()}}
    else roam.draw(worldTime,camera,q)}else three.render(g,worldTime,camera,menu,q)
+ sight.update(g,menu||!roam||!!screen)
  if(!menu&&(dirty||now-lastHud>=(q.level?14:29)||g.finishTime!=null)){
   clear(effects);lastHud=now
-  if(roam)roam.hud(effects,W,H,touch)
+  if(roam){if(settings.hud)roam.hud(effects,W,H,touch)}
   else if(g.finishTime!=null)finalShot(effects,W,H,g)
   else hud(effects,W,H,g,worldTime,settings,isFlat?0:camera,touch)
   if(g.live&&g.live.started&&!g.live.ended&&!isFlat&&three&&g.time>.6)drawRival(effects,W,H,g,three.camera)
@@ -908,6 +946,7 @@ function simulate(dt){
  acc=Math.min(fixed*(budget+.99),acc+dt)
  for(let n=0;n<budget&&acc+.0000001>=fixed;n++){
   acc-=fixed
+  keys.mouse.tick(fixed,g,keys,settings)
   if(roam){roam.step(fixed,keys,event);g.director.step(keys);continue}
   if(g.live&&g.finished){coastGrid(g,fixed);continue}
   if(settings.interpolate){snapshot(positions);previousGame=g}
@@ -928,6 +967,7 @@ function loop(now){
  if(document.hidden)return
  let menu=game==='home'
  if(keys.connected&&(screen||menu)&&!g.garage&&!g.director?.active)keys.poll(true,padCommand)
+ if(desk.active)desk.frame(now)
  if(screen&&now-uiTime>=220){
    uiTime=now
    if(screen==='lobby')lobbyState()
@@ -940,7 +980,7 @@ function loop(now){
    if(!preparing)warmup()
    last=now;return
  }
- const interval=menu?1000/24:Math.max(1000/q.target,settings.syncCap?q.refresh:0)
+ const interval=menu?1000/24:Math.max(settings.refresh?1000/settings.refresh:0,1000/q.target,settings.syncCap?q.refresh:0)
  const delta=now-last;last=now
  q.observeFrame(delta)
  if(!dirty&&now<deadline-Math.min(2.7,interval*.081))return
@@ -949,7 +989,7 @@ function loop(now){
  if(g.reel?.actor){
    deadline=now+interval;lastPaint=now
    if(!three||!g.reel.step(dt)){panel('finish');return}
-   if(dirty)three.resize(W,H,q)
+   if(dirty)three.resize(...graphicsArea(),q)
    if(gpu){gpu.left=q.callLimit;gpu.remaining=q.limits.instances}
    try{three.render(g.reel.actor,worldTime,0,false,q)}catch(e){fallback(e);panel('finish');return}
    clear(effects);g.reel.paint(effects,W,H);dirty=false
@@ -1045,6 +1085,11 @@ function boot(){
    const n=Number(new URLSearchParams(location.search).get('target'))
    targetScore=Number.isInteger(n)&&n>0&&n<=8000?n:0
    runRush()
+ }
+ else if(!screen&&!location.hash){
+   if(settings.landing==='roam')cityPlay()
+   else if(settings.landing==='story'){reach(true,true);g.activity.menu(true)}
+   else if(settings.landing==='online')panel('multiplayer')
  }
  try{keys.connected=!!navigator.getGamepads?.().some(Boolean)}catch{}
  requestAnimationFrame(loop)

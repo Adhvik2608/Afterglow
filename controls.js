@@ -1,8 +1,10 @@
+import {MouseSteering} from './mouse-steering.js'
 import {axis} from './input-tuning.js'
 const ignore=()=>{}
 // Fixed-size control state. Button edges are handled separately from held inputs.
 export class RaceInput {
  constructor(){
+  this.mouse=new MouseSteering()
   this.device='keys';this.deadzone=.115;this.curve=this.gain=1
   this.raceGas=false;this.fingers=this.touchX=this.touchY=0
   this.mask=0;this.pad=0;this.previous=0;this.steer=this.throttle=this.brake=0
@@ -29,11 +31,12 @@ export class RaceInput {
    default:return 0
   }
  }
- add(k){this.device='keys';this.mask|=this.bit(k)}
- delete(k){this.mask&=~this.bit(k)}
+ add(k){this.device='keys';if(this.bit(k)&15)this.mouse.reset();this.mask|=this.bit(k)}
+ delete(k){if(this.mask&this.bit(k)&15)this.mouse.reset();this.mask&=~this.bit(k)}
  has(k){return !!((this.mask|this.pad|this.fingers)&this.bit(k))}
- clear(){this.resetThumb?.();this.raceGas=false;this.fingers=this.touchX=this.touchY=0;this.pad=this.mask=0;this.steer=this.throttle=this.brake=0}
+ clear(){this.mouse.reset();this.resetThumb?.();this.raceGas=false;this.fingers=this.touchX=this.touchY=0;this.pad=this.mask=0;this.steer=this.throttle=this.brake=0}
  configure(s){
+  this.layout=s.layout
   this.deadzone=s.deadzone??.115;this.curve=s.stickCurve||1;this.gain=s.rumbleGain||1
   this.wheel=s.wheel||'buttons';this.assist=s.assist;this.transmission=s.transmission
   this.abs=s.abs;this.tcs=s.tcs;this.stm=s.stm;this.ffb=s.ffb
@@ -57,7 +60,7 @@ export class RaceInput {
   const b=p.buttons
   let buttons=0
   for(let i=0;i<b.length&&i<16;i++)if(b[i].pressed)buttons|=1<<i
-  let x=p.axes[0]||0,y=p.axes[1]||0
+  let x=p.axes[this.layout==='south'&&!menu&&!foot?2:0]||0,y=p.axes[1]||0
   if(phone){
    const now=performance.now()
    const axisX=p.axes[2]||0,axisY=p.axes[3]||0
@@ -75,6 +78,7 @@ export class RaceInput {
   this.steer=menu?0:axis(x,this.deadzone,foot?1:this.curve)
   if(edge||Math.abs(x)>this.deadzone||Math.abs(y)>this.deadzone||Math.abs(p.axes[2]||0)>.2||Math.abs(p.axes[3]||0)>.2)this.device='pad'
   this.throttle=menu?0:b[7]?.value||0;this.brake=menu?0:b[6]?.value||0
+  if(!menu&&this.layout==='swap')[this.throttle,this.brake]=[this.brake,this.throttle]
   if(foot&&!menu&&this.wheel==='buttons'){
     const vertical=axis(y,this.deadzone)
     this.throttle=Math.max(this.throttle,-vertical);this.brake=Math.max(this.brake,vertical)

@@ -1,10 +1,10 @@
 // Aurora Reach uses distance along each surveyed centreline. The car and
 // pedestrian identities are the normal city slots, including network IDs.
-import {riverRoads,riverJunctions,riverSample,riverSignal} from './river-plan.js'
+import {riverRoads,riverJunctions,riverSample,riverSignal,reachIndex} from './river-plan.js'
 import {prepareDriver} from './street-driver.js'
 import {resetAttention} from './pedestrian-awareness.js'
 import {resetActivity,noticeStunt,runner} from './street-activities.js'
-const {sin,cos,atan2,sqrt,hypot,abs,min,max,round,PI}=Math
+const {sin,cos,exp,atan2,sqrt,hypot,abs,min,max,round,PI}=Math
 const clamp=(x,lo,hi)=>min(hi,max(lo,x))
 const angle=a=>atan2(sin(a),cos(a))
 // Keep room for the protruding front corner at the most oblique crossing.
@@ -45,7 +45,7 @@ function locate(q,g){
  }
  for(const r of routes){
    const road=r.road,p=road.points
-   const along=road.id<4,key=along?'z':'x',v=g[key]
+   const along=road.along,key=along?'z':'x',v=g[key]
    if(v<p[0][key]-240||v>p[p.length-1][key]+240)continue
    const i=clamp(round((p.length-1)*(v-p[0][key])/(p[p.length-1][key]-p[0][key])),0,p.length-1)
    if(abs(p[i][along?'x':'z']-g[along?'x':'z'])>460)continue
@@ -108,6 +108,11 @@ function place(q,g,i,foot,initial){
  actor.angle=a.heading
  if(foot){
    resetAttention(actor);resetActivity(actor)
+   actor.neighborhood=reachIndex(actor.x,actor.z)
+   const belt=actor.neighborhood/5|0
+   actor.carry=belt===2&&i%3===0?2:belt===4&&i%2?1:i%4
+   actor.hat=belt===0||belt===4&&i%3===1
+   actor.style=(actor.neighborhood+i)%3
    actor.speed=actor.turn=actor.look=actor.phone=actor.wave=actor.talk=actor.panic=0
    actor.social=actor.pause=actor.wait=actor.cross=false;actor.chatUntil=0
  }else{
@@ -152,9 +157,13 @@ function walk(g,p,a,i,dt,time){
  p.phone+=((!p.panic&&!p.social&&!p.cross&&p.carry===2&&sin(time*.48+i)>.35?1:0)-p.phone)*min(1,dt*5)
  p.talk+=((p.social?1:0)-p.talk)*min(1,dt*6)
  noticeStunt(g,p,i,dt)
- const jogging=runner(i,p,time)&&!p.cross&&p.phone<.5
+ const belt=p.neighborhood/5|0
+ const fitness=belt===0&&i%3===0&&g.day>.32
+ const nightMarket=belt===4&&g.day<.32&&i%4===1
+ const jogging=(fitness||runner(i,p,time))&&!nightMarket&&!p.cross&&p.phone<.5
+ if(nightMarket&&!p.panic&&!p.cross&&r2<90)p.wave=max(p.wave||0,max(0,sin(time*1.67+i))*.74)
  const rush=g.rain>.35&&!p.umbrella?1.42:1
- const target=p.wait||p.social?0:p.panic?3.62:p.cross?2.05:jogging?2.68:p.pace*rush*(1+.055*sin(i+time*.97))
+ const target=p.wait||p.social?0:p.panic?3.62:p.cross?2.05:jogging?2.68:p.pace*rush*(nightMarket?.84:1)*(1+.055*sin(i+time*.97))
  p.speed+=clamp(target-p.speed,-dt*4.4,dt*3.23)
  if(!p.wait)a.s+=a.d*p.speed*dt
  a.skid+=(Math.sign(a.lane)*(r2<(g.walking?2.8:7.5)?.46:0)-a.skid)*min(1,dt*5.1)
@@ -164,7 +173,7 @@ function walk(g,p,a,i,dt,time){
  p.look+=(-clamp(angle(gaze),-.78,.78)-p.look)*min(1,dt*6.4)
  p.gait=p.wait?'Wait':p.panic?'Flee':p.social?'Chat':p.cross?'Cross':p.phone>.65?'Phone':jogging?'Jog':'Walk'
  p.phase+=p.speed*dt*3.1;p.foot=p.cross?0:.135;p.floor=a.y+p.foot
- p.axis=a.r.road.id<4;p.side=Math.sign(a.lane);p.dir=a.d;p.u=a.s;p.offset=0
+ p.axis=a.r.road.along;p.side=Math.sign(a.lane);p.dir=a.d;p.u=a.s;p.offset=0
 }
 function drive(q,g,c,a,i,dt,time){
  const road=a.r.road,dir=a.d,v=max(0,c.v)
@@ -175,6 +184,24 @@ function drive(q,g,c,a,i,dt,time){
    const s=sin(a.heading),h=cos(a.heading)
    a.s=clamp(a.s+dir*(dx*s-dz*h),0,road.length)
    a.skid+=dir*(dx*h+dz*s)
+ }
+ // Keep signed momentum after a hit. The lane controller may resume
+ // only after the body has skidded and the tyres have begun to grip again.
+ if(c.stunned>.35&&(abs(c.slide)>.28||abs(c.yawRate)>.13||c.v<-.12)){
+   const prev=c.v,slip=c.slide,omega=c.yawRate,w=1-.24*(g.wetness||0)
+   const yaw=omega*dt,theta=c.a-a.heading
+   const forward=prev*cos(theta)-slip*sin(theta),side=prev*sin(theta)+slip*cos(theta)
+   a.s=clamp(a.s+dir*forward*dt,0,road.length)
+   const bound=road.width*.5-.98
+   a.skid=clamp(a.skid+dir*side*dt,-bound-a.lane,bound-a.lane)
+   project(a,c)
+   const braking=max(0,1-dt*7.4*w/max(.01,hypot(prev,slip)))
+   c.v=(prev*cos(yaw)+slip*sin(yaw))*braking
+   c.slide=(slip*cos(yaw)-prev*sin(yaw))*braking*exp(-1.2*dt*w)
+   c.a+=yaw;c.yawRate*=exp(-2.65*dt*w)
+   c.tilt=clamp(-side*.011,-.17,.17);c.dive=.041;c.brake=1
+   c.stunned=max(0,c.stunned-dt);c.hazards=max(0,c.hazards-dt)
+   c.odometer+=dt*prev;return
  }
  const light=lightAt(a,stopLine)
  const distance=light?(light.s-a.s-light.skew*a.lane)*dir-light.radius-stopLine:Infinity

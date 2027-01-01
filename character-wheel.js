@@ -242,13 +242,15 @@ export function interactions(g,shop,renderer,settings={}){
   const b=p.buttons,now=(b[12]?.pressed?1:0)|(b[13]?.pressed?2:0)|(b[1]?.pressed?4:0)|(b[0]?.pressed?8:0)
   const edge=now&~lastPad;lastPad=now
   if(settings.wheel&&settings.wheel!=='buttons')return
-  const x=axis(p.axes[2],settings.deadzone),y=axis(p.axes[3],settings.deadzone)
+  const swapped=settings.layout==='south'&&!g.walking&&!g.radial&&!g.photo
+  const x=axis(p.axes[swapped?0:2],settings.deadzone),y=axis(p.axes[swapped?1:3],settings.deadzone)*(settings.invert?-1:1)
   if(!g.photo&&!g.radial&&edge&3)show(!!(edge&2),'Pad')
   if(g.radial){
     if(edge&4){close();return}
     if(x*x+y*y>.38){const i=wedge(x,y,isDriver);if(i!==choice)choose(i)}
     if(held==='Pad'&&!(now&3)||edge&8)confirm()
   }else if(!g.photo&&!g.flat&&(x||y)){
+    g.lastLook=g.time
     const gain=g.walking?settings['look'+(g.character.pov||0)]||1:settings.carLook||1
     if(g.walking)aim(x*dt*2.8*gain,y*dt*1.6*gain)
     else{

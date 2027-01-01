@@ -164,7 +164,7 @@ export class Surfaces {
          }
        }
    }
-   if(X>6578&&X<10300&&abs(Z)<6900){
+   if(X>6578&&X<21200&&abs(Z)<6900){
      bridgeSolids(X,Z,walls)
      for(const t of riverTowers(X,Z,80))walls.box(t.x,t.z,sin(t.a),cos(t.a),t.w*.5,t.d*.5,t.y-2,t.y+t.h)
    }
@@ -197,7 +197,7 @@ export class Surfaces {
      const list=type==='brush'?cache.brush:cache.rigid
      list.push({x,z,y,r,h,type})
    }
-   if(X>6578&&X<10300&&abs(Z)<6900){riverStreets(X,Z,add);terraceProps(X,Z,add)}
+   if(X>6578&&X<21200&&abs(Z)<6900){riverStreets(X,Z,add);terraceProps(X,Z,add)}
    if(abs(X)>6620||abs(Z)>6620)return cache
    for(let i=floor((X-18)/32);i<=floor((X+18)/32);i++)for(let j=floor((Z-18)/32);j<=floor((Z+18)/32);j++){
      const bin=this.propBins.get(key(i,j))

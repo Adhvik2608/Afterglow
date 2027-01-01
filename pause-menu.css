@@ -1,0 +1,95 @@
+/* Afterglow pause browser */
+#veil:has(.pauseDesk){padding:0;background:linear-gradient(90deg,#04091193,#0b101844 60%,#06091280);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);touch-action:pan-y;z-index:50}
+#panel.pauseDesk{--blue:#73ceff;--tint:#879fb2;--ink:#0c1017de;--line:#d6ebff1f;--row:clamp(37px,5.1vh,52px);--gap:clamp(6px,1.2vw,18px);position:relative;display:flex;flex-direction:column;width:min(89vw,1160px);height:min(86vh,850px);color:#fff;text-shadow:0 1px 3px #0006;letter-spacing:.05px;font:600 clamp(15px,1.34vw,19px)/1.1 Barlow,Arial,sans-serif;text-transform:none;isolation:isolate;user-select:none;touch-action:pan-y}
+.pauseDesk *{box-sizing:border-box}
+.pauseDesk button{outline:0;background:none;color:inherit;touch-action:manipulation;text-transform:none;text-align:left}
+.pauseDesk button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.pauseDesk .pmBrand{display:flex;align-items:center;gap:16px;height:clamp(52px,9vh,93px);flex:none;padding-bottom:12px}
+.pauseDesk .pmBrand strong{font:italic 800 clamp(27px,3.3vw,44px)/1 var(--display);text-transform:uppercase;letter-spacing:-.7px}
+.pauseDesk .pmBrand em{font-style:normal;opacity:.9;font-size:.8em;letter-spacing:.15em;text-transform:uppercase;border-left:1px solid #fff7;padding:2px 15px}
+.pauseDesk .pmBrand span{margin-left:auto;text-align:right;font-size:.9em}
+.pauseDesk .pmBrand small{display:block;color:var(--blue);font-weight:700;font-size:.74em;letter-spacing:1.8px;margin-bottom:4px;text-transform:uppercase}
+.pauseDesk nav{display:flex;gap:3px;margin-bottom:var(--gap);flex:none}
+.pauseDesk nav button{background:#10151ddb;text-align:center;position:relative;flex:1;height:clamp(35px,5.4vh,58px);font:800 clamp(16px,1.55vw,23px)/1 "Barlow Condensed",Barlow,sans-serif;text-transform:uppercase;letter-spacing:.05em}
+.pauseDesk nav button:hover,.pauseDesk .pmSide button:hover,.pauseDesk .pmRow:hover{background-color:#3b556ad9}
+.pauseDesk nav [aria-selected=true],.pauseDesk nav [aria-selected=true]:hover{background:#f6f9fa;color:#101821;box-shadow:0 -4px var(--blue)}
+.pauseDesk .pmContent{display:grid;grid-template-columns:28% 1fr;gap:var(--gap);flex:1;min-height:0}
+.pauseDesk .pmSide,.pauseDesk .pmRows{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#7094a8 #11151a;min-height:0;touch-action:pan-y}
+.pauseDesk .pmSide{align-self:start;max-height:100%;background:#080b10b8}
+.pauseDesk .pmSide button,.pauseDesk .pmRow{display:flex;align-items:center;width:100%;min-height:var(--row);padding:5px clamp(10px,1.25vw,22px);gap:8px;border-bottom:1px solid var(--line)}
+.pauseDesk .pmSide button{font-family:"Barlow Condensed",Barlow,Arial,sans-serif;font-weight:600;letter-spacing:.01em;font-size:1.08em;background:#161b23a8}
+.pauseDesk .pmSide button span{margin-left:auto;font-size:1.28em;color:#ffffff70}
+.pauseDesk .pmSide button[aria-current=true]{background:#234760e8;box-shadow:inset 4px 0 var(--blue)}
+.pauseDesk .pmSide[data-active=true] button[aria-current=true],.pauseDesk .pmRows[data-active=true] .pmRow.picked{background:#f3f8fb;color:#0e1922;text-shadow:none;box-shadow:inset 4px 0 var(--blue)}
+.pauseDesk .pmSide[data-active=true] button[aria-current=true] span{color:#245e7e}
+.pauseDesk .pmRight{min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.pauseDesk .pmRight>section,.pauseDesk .pmRows{background:var(--ink)}
+.pauseDesk .pmRows{flex:1;background:#10151bce}
+.pauseDesk .pmRow{padding-right:8px;justify-content:space-between}
+.pauseDesk .pmRow:nth-child(odd){background-color:#04060836}
+.pauseDesk .pmRow>button{flex:1;align-self:stretch;text-align:inherit}
+.pauseDesk .pmRow .pmVal{display:flex;align-items:center;justify-content:flex-end;font-variant-numeric:tabular-nums;font-weight:700;gap:3px;text-align:right;font-size:.94em}
+.pauseDesk .pmVal button{display:grid;place-items:center;font:500 24px/.9 Arial;width:28px;min-height:26px}
+.pauseDesk .pmVal button:hover{color:#1686b6;background:#80d9ff33}
+.pauseDesk .pmVal b{min-width:3em;text-align:center}
+.pauseDesk .pmBar{cursor:pointer;position:relative;width:clamp(60px,9vw,130px);height:10px;background:#8799aa70;mask:repeating-linear-gradient(to right,black 0 8.4%,transparent 8.4% 10%)}
+.pauseDesk .pmBar i{display:block;height:100%;background:var(--blue)}
+.pauseDesk .picked .pmBar i{background:#1688cc}
+.pauseDesk .pmNote{border-top:1px solid #81cfff70;padding:11px 16px;font-weight:500;line-height:1.25;font-size:.84em;color:#d6e6f3;min-height:3.7em}
+.pauseDesk .pmMeter{padding:13px 17px 12px;margin-bottom:3px;line-height:1.3}
+.pauseDesk .pmMeter div{display:flex;justify-content:space-between;gap:10px;font-size:.93em}
+.pauseDesk .pmMeter small{font-size:.74em;color:#bad2df}
+.pauseDesk .pmMeter i{display:block;height:9px;margin:7px 0 4px;background:#38424b}
+.pauseDesk .pmMeter i:after{display:block;content:"";height:100%;width:var(--use);background:var(--tone);transition:width .15s linear}
+.pauseDesk .pmMeter strong{color:var(--tone)}
+.pauseDesk .pmFoot{display:flex;gap:16px;justify-content:flex-end;min-height:43px;align-items:center;font-size:.8em;text-transform:uppercase;margin-top:7px}
+.pauseDesk .pmFoot button,.pauseDesk .pmFoot span{background:#070c12d9;min-height:34px;padding:7px 12px;display:flex;align-items:center;gap:7px}
+.pauseDesk .pmFoot button:hover{background:#235877}
+.pauseDesk .pmFoot button:first-child{margin-right:auto}
+.pauseDesk kbd{font:700 .86em Barlow,sans-serif;color:#111a22;background:#d7e0e8;padding:2px 5px;border-radius:2px;white-space:nowrap}
+.pauseDesk .pmModal{position:absolute;inset:-4vh -4vw;background:#060b13ef;display:grid;place-items:center;z-index:5}
+.pauseDesk .pmModal article{width:min(87%,470px);border-block:2px solid var(--blue);padding:26px 2px;line-height:1.55}
+.pauseDesk .pmModal strong,.pauseDesk .pmHeadline{font:italic 800 clamp(23px,2.5vw,35px)/1.15 var(--display)}
+.pauseDesk .pmModal button{padding:10px 14px;margin:20px 5px 0 0;background:#192e42}
+.pauseDesk .pmModal button:first-of-type{color:#101923;background:#f8fbff}
+.pauseDesk .pmFeature{display:flex;grid-column:1/-1;flex-direction:column;justify-content:flex-start;overflow:auto;min-height:0}
+.pauseDesk .pmFeature section{width:min(520px,100%);background:var(--ink);padding:22px;border-top:3px solid var(--blue);line-height:1.4}
+.pauseDesk .pmFeature p{font-size:.93em;font-weight:500;color:#cfe1ee;line-height:1.5;margin:.7em 0 0}
+.pauseDesk .pmFeature .pmRows{width:min(520px,100%);flex:0 0 auto;overflow:visible}
+.pauseDesk .pmSlide{animation:pmSlide .17s ease-out}
+@keyframes pmSlide{from{opacity:.55;transform:translateX(var(--travel,18px))}}
+@media(max-width:790px){
+ #panel.pauseDesk{width:95vw;height:92dvh;font-size:15px;--row:39px}
+ .pauseDesk .pmBrand em,.pauseDesk .pmFoot span,.pauseDesk .pmBar{display:none}
+ .pauseDesk .pmFoot{gap:5px;font-size:13px}.pauseDesk .pmFoot button{padding:8px 10px}
+ .pauseDesk .pmNote{padding:9px 12px}
+ .pauseDesk .pmVal button{width:23px}
+ .pauseDesk .pmRow .pmVal{max-width:55%}
+}
+@media(max-width:580px) and (orientation:portrait){
+ .pauseDesk .pmContent{display:flex;flex-direction:column}
+ .pauseDesk .pmSide{display:flex;flex:none;max-width:100%;width:100%;overflow:auto;touch-action:pan-x;scrollbar-width:none}
+ .pauseDesk .pmSide button{width:auto;white-space:nowrap;padding:8px 13px}
+ .pauseDesk .pmSide button span{display:none}
+ .pauseDesk .pmRight{flex:1}.pauseDesk .pmBrand{gap:6px}
+ .pauseDesk .pmBrand strong{font-size:23px}.pauseDesk .pmMeter div{font-size:13px}
+ .pauseDesk nav button{font-size:14px;letter-spacing:0}
+ .pauseDesk .pmFoot button{font-size:12px;padding:7px 9px}
+ .pauseDesk .pmVal button{width:26px;min-height:30px}
+ .pauseDesk .pmNote{font-size:13px;min-height:0}
+}
+@media(max-height:510px){
+ #panel.pauseDesk{height:95dvh;--row:33px;font-size:14px}
+ .pauseDesk .pmBrand{display:none}.pauseDesk .pmNote{padding:6px 10px;min-height:0}
+ .pauseDesk .pmFoot{margin-top:1px;min-height:34px}
+ .pauseDesk .pmMeter{padding:4px 12px}.pauseDesk .pmMeter small{display:none}
+}
+@media(prefers-reduced-motion:reduce){.pauseDesk .pmSlide{animation:none}.pauseDesk .pmMeter i:after{transition:none}}
+
+.pauseDesk .pmDot{position:relative;width:24px;height:24px;background:radial-gradient(circle,white 2px,#18212c 2.5px,transparent 3.5px);filter:drop-shadow(0 0 1.3px #132032)}
+.pauseDesk .pmDot[data-plus=true]:before,.pauseDesk .pmDot[data-plus=true]:after{content:'';position:absolute;inset:2px 11px;background:linear-gradient(white 21%,transparent 21% 79%,white 79%)}
+.pauseDesk .pmDot[data-plus=true]:after{transform:rotate(90deg)}
+.pauseDesk .pmGrey{width:44px;height:16px;background:linear-gradient(to right,#111 25%,#242424 25% 50%,#808080 50% 75%,white 75%);outline:1px solid #898989}
+body.mouseView #web,body.mouseView #surface{cursor:none}
+body.noDriveHUD #hubOpen,body.noDriveHUD #handKey{display:none}
+#panel.pauseDesk{overflow:visible}

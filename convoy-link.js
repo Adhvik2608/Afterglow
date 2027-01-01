@@ -1,3 +1,4 @@
+import {voiceRoom} from './convoy-voice.js'
 import {icePath,selectedPath} from './ice-path.js'
 import {request} from './live-wire.js'
 import {encodePose,encodeVehicleY,encodeFoot} from './net-state.js'
@@ -47,11 +48,12 @@ export function convoyLink(g,self,pool,onContact,seat){
    selectedPath(l.pc).then(path=>{if(path&&links.get(l.n)===l)l.path=path})
  }
  const id=epoch(),links=new Map(),cooldown=new Map(),failures=new Map(),retired=new Map()
+ const voice=g.voiceRoom=voiceRoom(g,links,pool)
  let closed=false,lastSend=0,sequence=0
  function close(n){
    const p=links.get(n)
    if(!p)return
-   links.delete(n);p.pc?.close()
+   voice.remove(p);links.delete(n);if(!links.size)voice.stop();p.pc?.close()
  }
  function drop(p){
    if(links.get(p.n)!==p)return
@@ -103,10 +105,11 @@ export function convoyLink(g,self,pool,onContact,seat){
          if(pc.connectionState==='failed')drop(link)
        }
      }
+     voice.prepare(link,local)
      if(local)attach(link,pc.createDataChannel('road',{ordered:false,maxRetransmits:0}))
      else{
        pc.ondatachannel=e=>attach(link,e.channel)
-       await pc.setRemoteDescription({type:'offer',sdp})
+       await pc.setRemoteDescription({type:'offer',sdp});voice.answer(link)
      }
      await pc.setLocalDescription(local?await pc.createOffer():await pc.createAnswer())
      if(pc.iceGatheringState!=='complete')await new Promise(done=>{
@@ -156,7 +159,7 @@ export function convoyLink(g,self,pool,onContact,seat){
  }
  function send(now){
    if(!links.size||now-lastSend<15)return
-   lastSend=now
+   lastSend=now;voice.tick()
    let buffer
    for(const [n,l] of links){
      const p=pool.list[n],ch=l.channel
@@ -207,5 +210,5 @@ export function convoyLink(g,self,pool,onContact,seat){
      if(rtts.length)parts.push('Peer '+Math.max(...rtts)+' ms')
      return parts.join('  ·  ')
    },
-   dispose(){closed=true;for(const n of links.keys())close(n)}}
+   dispose(){closed=true;voice.dispose();if(g.voiceRoom===voice)g.voiceRoom=null;for(const n of links.keys())close(n)}}
 }

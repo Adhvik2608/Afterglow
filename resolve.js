@@ -19,7 +19,8 @@ export function filmTable(){
 }
 export const shader=/* glsl */`
 varying vec2 coord;
-uniform sampler2D frame,spark;
+uniform sampler2D frame,spark,incoming;
+uniform float handoff;
 uniform highp sampler3D film;
 uniform float light,jet,grade,clarity,visor,clockTime,velocity,aspect;
 uniform vec2 pixel,texel;
@@ -62,6 +63,13 @@ void main(){
  #ifdef VESPER_SHARP
  if(clarity>.01)c=sharpen(uv,c);
  #endif
+ // Preserve a single, legible car at the centre. Let the track and
+ // grandstands dissolve over a longer interval than the subject.
+ if(handoff>0.){
+   float window=mix(.18,.50,smoothstep(.04,.32,a));
+   float t=smoothstep(.5-window,.5+window,handoff);
+   c=mix(c,texture2D(incoming,uv).rgb,t);
+ }
  if(jet>.08&&a>.04){
    vec2 v=d*(a*.054)*jet;
    vec3 tail=texture2D(frame,uv-v).rgb+texture2D(frame,uv-v*2.).rgb+texture2D(frame,uv-v*3.).rgb;

@@ -49,7 +49,7 @@ try{
  await p.mouse.move(670,337,{steps:10})
  await p.waitForTimeout(235)
  const hover=await p.evaluate(()=>player().character.yaw)
- assert.ok(hover>first+.36&&hover<first+.58,'Hover without holding a button')
+ assert.ok(Math.abs(hover-first-.60)<.01,'Free look matches the exact drag gain')
  await p.mouse.down();await p.mouse.move(712,320,{steps:8});await p.mouse.up()
  assert.ok(await p.evaluate(()=>player().character.yaw)>hover+.12,'Drag should continue from the hover position')
  await p.mouse.down({button:'right'});await p.mouse.move(669,320,{steps:5});await p.mouse.up({button:'right'})

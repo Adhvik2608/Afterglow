@@ -4,7 +4,8 @@ import {bankX,inRiver,riverLand,riverRoads,riverStops,riverTowers,riverJunctions
 import {riverPath} from './river-route.js'
 const {abs,max,min,hypot,PI}=Math
 const clamp=(n,l,h)=>max(l,min(h,n))
-const scale=.265,edge=987,cx=8230
+const scale=.265,edge=987,cx=13656
+const centerX=p=>clamp(p.x,8350,18860)
 const center=mark=>clamp(mark.z,-4380,4380)
 const water='#095775',ink='#091d30',aqua='#77faec',gold='#ffb069'
 export function nearestStop(x,z){
@@ -16,8 +17,8 @@ export function nearestStop(x,z){
  return closest
 }
 export function riverClick(x,y,mark){
- if(x>=edge)return nearestStop(cx+(x-1072)/.043,(y-580)/.077)
- return nearestStop(cx+(x-edge*.5)/scale,center(mark)+(y-580)/scale)
+ if(x>=edge)return nearestStop(cx+(x-1072)/.0105,(y-580)/.077)
+ return nearestStop(centerX(mark)+(x-edge*.5)/scale,center(mark)+(y-580)/scale)
 }
 export function riverRoute(g,to){
  return (to?.river||inRiver(g.x,g.z)||to&&inRiver(to.x,to.z))&&to?riverPath(g,to):null
@@ -47,10 +48,10 @@ function relief(c,z0,z1,scale){
  if(!contour){
    contour=[]
    const heights=(x,z)=>riverLand(x,z,0)
-   const step=35
+   const step=70
    for(let z=-6510;z<6545;z+=step){
      let a=heights(6720,z),b=heights(6720,z+step)
-     for(let x=6720;x<9940;x+=step){
+     for(let x=6720;x<20690;x+=step){
        const d=heights(x+step,z),e=heights(x+step,z+step)
        const high=max(a,b,d,e)
        for(let h=3*Math.ceil(min(a,b,d,e)/3);h<=high;h+=3){
@@ -71,7 +72,7 @@ function relief(c,z0,z1,scale){
  c.beginPath()
  for(let k=0;k<contour.length;k+=4){
    const z=contour[k+1]
-   if(z<z0-40||z>z1+40)continue
+   if(z<z0-75||z>z1+75)continue
    c.moveTo(contour[k],z);c.lineTo(contour[k+2],contour[k+3])
  }
  stroke(c,'#85ae8b48',1.6/scale)
@@ -108,15 +109,15 @@ function streets(c,x,z,r,scale,mode){
 // mode 0 radar, 1 overview, 2 street atlas. Context units are metres.
 export function riverLayer(c,x,z,r,scale,mode){
  const z0=max(-6550,z-r-20),z1=min(6550,z+r+20)
- if(z1<=z0||x+r<6611||x-r>9950)return
+ if(z1<=z0||x+r<6611||x-r>20700)return
  c.save()
- c.beginPath();c.rect(6611.5,z0,3338.5,z1-z0);c.clip()
- c.fillStyle='#223d42';c.fillRect(6611.5,z0,3338.5,z1-z0)
+ c.beginPath();c.rect(6611.5,z0,14088.5,z1-z0);c.clip()
+ c.fillStyle='#223d42';c.fillRect(6611.5,z0,14088.5,z1-z0)
  if(mode){
-   const g=c.createLinearGradient(6612,0,9950,0)
+   const g=c.createLinearGradient(6612,0,20700,0)
    g.addColorStop(0,'#263845');g.addColorStop(.5,'#1b3c49')
    g.addColorStop(.86,'#27544d');g.addColorStop(1,'#385f4f')
-   c.fillStyle=g;c.fillRect(6611.5,z0,3338.5,z1-z0)
+   c.fillStyle=g;c.fillRect(6611.5,z0,14088.5,z1-z0)
    relief(c,z0,z1,scale)
  }
  const step=mode===1?38:13
@@ -155,7 +156,7 @@ function inset(c,mark){
  c.fillStyle='#0a1a29';c.fillRect(edge,0,1160-edge,1160)
  c.strokeStyle='#65899a70';c.lineWidth=2;c.strokeRect(edge,0,1160-edge,1160)
  text(c,'FULL REACH',x,42,24,'#9ebccc')
- c.save();c.translate(x,580);c.scale(.043,.077);c.translate(-cx,0)
+ c.save();c.translate(x,580);c.scale(.0105,.077);c.translate(-cx,0)
  c.beginPath();banks(c,-6540,6540,40,7);c.fillStyle='#3593ad';c.fill()
  for(const road of riverRoads()){
    c.beginPath()
@@ -165,10 +166,11 @@ function inset(c,mark){
  c.restore()
  c.fillStyle='#a5f4fa16';c.strokeStyle='#91b8c9';c.lineWidth=1.6
  const top=580+(z-580/scale)*.077,h=1160/scale*.077
- c.fillRect(edge+9,top,154,h);c.strokeRect(edge+9,top,154,h)
+ const l=x+(centerX(mark)-cx-edge*.5/scale)*.0105,d=edge/scale*.0105
+ c.fillRect(l,top,d,h);c.strokeRect(l,top,d,h)
  for(const p of riverStops){
-   const px=x+(p.x-cx)*.043,py=580+p.z*.077
-   dot(c,px,py,p===mark?17:12,ink);dot(c,px,py,p===mark?13:8,p===mark?gold:'#daf7ff')
+   const px=x+(p.x-cx)*.0105,py=580+p.z*.077
+   dot(c,px,py,p===mark?9:6,ink);dot(c,px,py,p===mark?6:3.5,p===mark?gold:'#daf7ff')
  }
  text(c,'13.1 KM',x,1118,24,'#acc3d2')
 }
@@ -179,7 +181,7 @@ export function arrow(c,x,y,a,size=1){
  c.fillStyle='#47e4de';c.fill();stroke(c,ink,8);stroke(c,'#f7ffff',4);c.restore()
 }
 export function riverChart(c,g,mark,path){
- const z=center(mark)
+ const z=center(mark),cx=centerX(mark)
  c.save()
  c.fillStyle='#132f41';c.fillRect(0,0,1160,1160)
  c.translate(edge/2,580);c.scale(scale,scale);c.translate(-cx,-z)
@@ -195,7 +197,7 @@ export function riverChart(c,g,mark,path){
  c.restore()
  for(const p of riverStops){
    const x=edge*.5+(p.x-cx)*scale,y=580+(p.z-z)*scale
-   if(y<0||y>1160)continue
+   if(x<0||x>edge||y<0||y>1160)continue
    const title=p.name.toUpperCase(),on=p===mark
    c.font='700 29px "Barlow Condensed",sans-serif'
    const w=min(285,c.measureText(title).width+38)
@@ -216,7 +218,7 @@ export function riverChart(c,g,mark,path){
 export function makeRiverRadar(g){
  let pin=null,path=null,x=Infinity,z=Infinity
  return function radar(c,scale,range,destination){
-   if(g.x>6611-range*1.4&&g.x<9950+range*1.4){
+   if(g.x>6611-range*1.4&&g.x<20700+range*1.4){
      riverLayer(c,g.x,g.z,range*1.33,scale,0)
      for(const stop of riverStops){
        if(abs(g.x-stop.x)>range||abs(g.z-stop.z)>range)continue

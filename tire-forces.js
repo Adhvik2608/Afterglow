@@ -16,7 +16,7 @@ export function resetChassis(g){
  g.curveRate=0
  g.yawRate=g.wheelAngle=g.ax=g.ay=g.slipAngle=g.spin=g.scrub=g.reverseWait=g.handPressure=0
  g.airPitch=g.airRoll=g.burnout=g.roughness=0;g.lineLock=g.loose=false
- g.impact=null;g.brakePower=0;g.frontSlip=g.rearSlip=g.lockAmount=g.stability=0
+ g.impactPulse=null;g.impact=null;g.brakePower=0;g.frontSlip=g.rearSlip=g.lockAmount=g.stability=0
  for(const name of ['wheelAngleRad','wheelSpin','tireUse','longForce','lateralForce','wheelSlip',
                     'patchGrip','carcassSlip','driveForce','treadSpeed']){
    const v=g[name]??=new Float32Array(4);v.fill(0)

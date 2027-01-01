@@ -1,3 +1,4 @@
+import {physical} from './settings-schema.js'
 import {boardWheel,wheelSpeed,turnHead,wheelPlan} from './pier-ride.js'
 import {floorOptions,layout} from './plans.js'
 import {fastest} from './navigation.js'
@@ -36,9 +37,14 @@ export function createAtlas(scene,g,shop){
  const dlg=document.createElement('dialog'),hint=document.createElement('button'),exit=document.createElement('button')
  dlg.id='journey';dlg.setAttribute('aria-label','Vesper world map')
  hint.id='walkHint';exit.id='roomExit';hint.hidden=exit.hidden=true
- dlg.innerHTML='<article><div class="mapWrap"><canvas aria-label="Select a district, river stop or door"></canvas><div class="mapTools"><button data-all>All 25 districts</button><button data-locate>My location</button><button data-bay>Bay GP</button><button data-river>Aurora Reach</button></div></div><section class="desk"><header>VESPER &nbsp; / &nbsp; WORLD MAP <button data-close aria-label="Close map">×</button></header><h2>Two coasts</h2><select aria-label="District">'+districts.map((name,i)=>'<option value="'+i+'">'+name+' · '+themes[i]+'</option>').join('')+'<option value="25">Aurora Reach · riverfront</option></select><select data-scenic aria-label="Scenic stops"><option value="">Featured destinations…</option>'+spots.map((p,i)=>'<option value="'+i+'">'+p.name+' · '+(p.river?'Aurora Reach':districts[p.r])+'</option>').join('')+'</select><div class="choices">'+kinds.map((name,i)=>'<button data-place="'+i+'"><b style="color:'+hues[i]+';text-shadow:0 0 2px #0a1420">'+legend[i]+'</b>'+name+'</button>').join('')+riverStops.map((p,i)=>'<button hidden data-stop="'+i+'"><b>'+(i+1)+'</b>'+p.name+'</button>').join('')+'</div><div class="pick"><button data-next>Next ›</button><strong></strong><small></small><p></p></div><footer><button data-gps>Set GPS</button><button data-travel class="action">Arrive on foot</button></footer><button hidden data-return>Drive back to Vesper Bay</button><button data-local>City guide <span>Find a place &nbsp; /</span></button><button class="trip" data-trip><span>Grand Tour · '+km+' km</span><b></b></button><p data-tip></p></section></article>'
+ dlg.innerHTML='<article><div class="mapWrap"><canvas aria-label="Select a district, river stop or door"></canvas><div class="mapTools"><button data-all>All 25 districts</button><button data-locate>My location</button><button data-bay>Bay GP</button><button data-river>Aurora Reach</button></div></div><section class="desk"><header>VESPER &nbsp; / &nbsp; WORLD MAP <button data-close aria-label="Close map">×</button></header><h2>Two coasts</h2><select aria-label="District">'+districts.map((name,i)=>'<option value="'+i+'">'+name+' · '+themes[i]+'</option>').join('')+'<option value="25">Aurora Reach · 25 districts</option></select><select data-scenic aria-label="Scenic stops"><option value="">Featured destinations…</option>'+spots.map((p,i)=>'<option value="'+i+'">'+p.name+' · '+(p.river?'Aurora Reach':districts[p.r])+'</option>').join('')+'</select><div class="choices">'+kinds.map((name,i)=>'<button data-place="'+i+'"><b style="color:'+hues[i]+';text-shadow:0 0 2px #0a1420">'+legend[i]+'</b>'+name+'</button>').join('')+riverStops.map((p,i)=>'<button hidden data-stop="'+i+'"><b>'+(i+1)+'</b>'+p.name+'</button>').join('')+'</div><div class="pick"><button data-next>Next ›</button><strong></strong><small></small><p></p></div><footer><button data-gps>Set GPS</button><button data-travel class="action">Arrive on foot</button></footer><button hidden data-return>Drive back to Vesper Bay</button><button data-local>City guide <span>Find a place &nbsp; /</span></button><button class="trip" data-trip><span>Grand Tour · '+km+' km</span><b></b></button><p data-tip></p></section></article>'
  const styles=document.createElement('style')
  styles.textContent=`
+ #journey .choices.east{max-height:min(21vh,180px);overflow:auto;scrollbar-width:thin}
+ @media(max-width:760px) and (orientation:portrait){
+   #journey .choices.east{max-height:clamp(70px,calc(48vh - 295px),122px);overscroll-behavior:contain}
+   #journey .desk footer button{min-height:40px}
+ }
  #journey .mapTools [data-river]{background:#193b49;color:#7ce8dc;transition:none}
  #journey .desk h2{font-size:clamp(30px,3.5vw,43px)}
  #journey .mapTools [data-river][aria-pressed=true]{background:#ffb069;color:#102432}
@@ -56,12 +62,10 @@ export function createAtlas(scene,g,shop){
  }
  `
  dlg.append(styles)
- // One accessible interaction prompt, plus a non-interactive focus marker.
- const focus=document.createElement('div'),shade=document.createElement('div')
- focus.id='indoorFocus';focus.hidden=true
- focus.style.cssText='pointer-events:none;position:fixed;z-index:4;left:50%;top:50%;width:6px;height:6px;transform:translate(-50%,-50%);border-radius:50%;border:1px solid #112232aa;box-shadow:0 0 0 1px #fff9;background:white'
+ // The viewport reticle is shared with the outdoor scene.
+ const shade=document.createElement('div')
  shade.style.cssText='pointer-events:none;position:fixed;z-index:4;inset:0;background:#07111c;opacity:0'
- for(const el of [focus,shade])el.setAttribute('aria-hidden','true')
+ shade.setAttribute('aria-hidden','true')
  function transition(){
    if(!g.stable&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
      shade.animate?.([{opacity:.86},{opacity:0}],{duration:235,easing:'ease-out'})
@@ -69,7 +73,7 @@ export function createAtlas(scene,g,shop){
  const company=document.createElement('output')
  company.id='roomCompany';company.hidden=true
  company.style.cssText='position:fixed;left:50%;bottom:calc(5.4rem + env(safe-area-inset-bottom));transform:translateX(-50%);color:#61eed7;background:#101c29ee;padding:.55em 1em;font:700 13px system-ui;border-radius:4px;z-index:5;pointer-events:none;text-align:center'
- document.body.append(dlg,hint,exit,focus,shade,company)
+ document.body.append(dlg,hint,exit,shade,company)
  const el=key=>dlg.querySelector(key),canvas=el('canvas'),selector=el('select'),places=dlg.querySelectorAll('[data-place]'),veil=document.getElementById('veil')
  let r=12,mark=null,overview=true,touring=false,owner=null,near=null,label='',last='',statusTime=0,guideTime=0
  g.pin=g.room=g.nearPlace=null;g.pinLabel=''
@@ -99,6 +103,10 @@ export function createAtlas(scene,g,shop){
    for(const b of stopButtons){
      b.hidden=!east;b.classList.toggle('selected',mark===riverStops[+b.dataset.stop])
    }
+   if(east){
+     const b=el('.choices .selected[data-stop]'),list=el('.choices')
+     if(b)list.scrollTop+=b.getBoundingClientRect().top-list.getBoundingClientRect().top-list.clientHeight*.4
+   }
    el('[data-local]').disabled=!usable()
    el('[data-scenic]').value=spots.includes(mark)?spots.indexOf(mark):''
    el('[data-next]').hidden=mark.kind===6&&!east
@@ -114,7 +122,7 @@ export function createAtlas(scene,g,shop){
    el('[data-gps]').textContent=g.pin===mark?'Clear GPS':'Set GPS'
    el('[data-all]').textContent=overview?east?'River view':'District view':'World map'
    el('[data-trip] b').textContent=(touring?'Pause':g.career.stats.tourStop===150?'Replay':g.career.stats.tourStop?'Resume':'Start')+' · '+g.career.stats.tourStop+'/150'
-   el('[data-tip]').textContent=el('[data-gps]').disabled?'Complete the active job before changing routes.':el('[data-travel]').disabled?'Use GPS here. Travel is available in solo free roam.':overview?'Select a district or an orange river stop.':east?'Tap the strip on the right to explore the full river.':'Choose a marker or category. The arrow shows your position.'
+   el('[data-tip]').textContent=el('[data-gps]').disabled?'Complete the active job before changing routes.':el('[data-travel]').disabled?'Use GPS here. Travel is available in solo free roam.':overview?'Select a district or an orange river stop.':east?'Tap the strip on the right to explore all of Aurora.':'Choose a marker or category. The arrow shows your position.'
    chart(canvas,g,r,mark,overview,trip,touring,path)
  }
  function open(){
@@ -237,7 +245,7 @@ export function createAtlas(scene,g,shop){
  }
  function go(which){
    if(which==='ride'&&g.room?.type==='pier'){
-     g.wheelTrip=boardWheel(g.room,g.time);desk.open.hidden=focus.hidden=company.hidden=true
+     g.wheelTrip=boardWheel(g.room,g.time);desk.open.hidden=company.hidden=true
      exit.textContent='‹  End ride   ·   Esc';transition();show('Star Tide   /   '+(scene?'C   View   ·   Y   Return':'Y   Return'),false)
    }else if(which==='roof'&&access.roof){
      const door=access.door,roof=access.roof
@@ -258,7 +266,7 @@ export function createAtlas(scene,g,shop){
    statusTime=0;transition();return true
  }
  function endRide(){
-   g.wheelTrip=null;desk.open.hidden=false;focus.hidden=!scene;exit.textContent='‹  Leave '+g.room.name+'   ·   Esc';transition()
+   g.wheelTrip=null;desk.open.hidden=false;g.indoorPrompt=false;exit.textContent='‹  Leave '+g.room.name+'   ·   Esc';transition()
  }
  function leave(){
    if(!g.room)return
@@ -266,7 +274,7 @@ export function createAtlas(scene,g,shop){
    if(returning){placeWalker(access.door);returning=false;landing=null}
    const angle=(g.room.a??Math.PI/2)-Math.PI
    inside.leave();g.streetAt=performance.now();g.floorCode=null;g.character.yaw=g.a=angle;g.character.viewYaw=undefined
-   desk.open.hidden=true;g.nearPlace=null;transition();focus.hidden=true;document.body.classList.remove('indoors');exit.hidden=hint.hidden=true
+   desk.open.hidden=true;g.nearPlace=null;transition();g.indoorPrompt=false;document.body.classList.remove('indoors');exit.hidden=hint.hidden=true
    company.hidden=true;statusTime=0;last='';near=null
  }
  function connector(){
@@ -316,14 +324,14 @@ export function createAtlas(scene,g,shop){
    inside.enter(g.groundDoor)
    stamp(g,door);desk.open.hidden=false
    if(desk.work.parcel?.to.id===door.id)tell('Delivery here · Press T to hand over the parcel',4)
-   transition();focus.hidden=!scene;exit.textContent='‹  Leave '+g.room.name+'   ·   Esc'
+   transition();g.indoorPrompt=false;exit.textContent='‹  Leave '+g.room.name+'   ·   Esc'
    document.body.classList.add('indoors');hint.hidden=true;exit.hidden=false;last=''
  }
  hint.onclick=use;exit.onclick=()=>g.wheelTrip?endRide():leave()
  function show(msg,lock){
    hint.hidden=!msg
    if(!msg)return
-   if(last!==msg){last=hint.textContent=msg;hint.disabled=lock}
+   if(last!==msg){last=msg;hint.textContent=msg.replace(/^([FY]) +\//,(_,k)=>physical(g.preferences?.bindings,'Key'+k)+'   /');hint.disabled=lock}
  }
  function update(g,camera,q){
    if(doors)doors(g,q)
@@ -376,8 +384,8 @@ export function createAtlas(scene,g,shop){
    company.hidden=!message
    if(message&&company.textContent!==message)company.textContent=message
    const s=inside.serviceNear()
-   if(!focus.hidden)focus.style.background=s||inside.byDoor?hues[g.room.kind]:'white'
    const link=connector()
+   g.indoorPrompt=!!(s||inside.byDoor||link||inside.nearestPerson())
    if(inside.byDoor)show('Y   /   Return to the street',false)
    else if(link)show(link==='lift'?'Y   /   Call lift':'Y   /   Stairs to '+layout.floors[link],false)
    else if(statusTime>0)show(label,true)
@@ -457,7 +465,7 @@ export function createAtlas(scene,g,shop){
   c.beginPath();c.arc(origin.x+dx*f,origin.z+dz*f,5/scale,0,Math.PI*2);c.fill()
  }
  function dispose(){
-  desk.dispose();document.body.classList.remove('indoors');dlg.remove();hint.remove();exit.remove();focus.remove();shade.remove();company.remove();inside.dispose()
+  desk.dispose();document.body.classList.remove('indoors');dlg.remove();hint.remove();exit.remove();shade.remove();company.remove();inside.dispose()
  }
  function offroad(dunes){
    if(g.mode!=='Cruise'||g.room||g.walking||g.garage||g.photo||g.radial||g.director?.active||g.netMenu||g.activity?.panel?.open)return

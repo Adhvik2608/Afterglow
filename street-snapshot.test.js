@@ -88,7 +88,7 @@ test('Out-of-order, fractional, corrupt and oversized frames cannot replace know
  assert.ok(p.receive(snapshot,epoch,35))
  assert.equal(p.receive({cars:[],people:[]},epoch,40),false)
  assert.equal(p.receive({cars:[],people:[]},epoch-3,40),false)
- for(const cars of [null,[1],[0,0,1.1,0,0,0],[0,0,0,0,0,2**31],[1000001,0,0,0,0,0],new Array(366).fill(0)]){
+ for(const cars of [null,[1],[0,0,1.1,0,0,0],[0,0,0,0,0,2**31],[2200001,0,0,0,0,0],[0,1000001,0,0,0,0],new Array(366).fill(0)]){
    assert.equal(p.receive({cars,people:[]},epoch+25,60),false)
  }
  assert.equal(p.receive({cars:[],people:new Array(294).fill(0)},epoch+25,60),false)

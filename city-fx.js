@@ -1,7 +1,8 @@
 import {uploadPrefix,uploadBatch} from './instance-range.js'
-import {heightAt} from './terrain.js'
+import {heightAt,grade} from './terrain.js'
 import * as T from 'three'
 import {shell,vtx,frag} from './roam-cars.js'
+import {eventCars} from './street-rival.js'
 import {events} from './city-director.js'
 const {sin,cos,PI,atan2,hypot,abs,min,max,round}=Math
 const cyan=0x4eeeff,red=0xff2745,amber=0xffac28,white=0xe8f7ff,ink=0x0d1926
@@ -24,19 +25,26 @@ export function streetFX(scene,g){
  const beam=batch(new T.CylinderGeometry(.23,8.8,1,18,1,true),new T.MeshBasicMaterial({transparent:true,depthWrite:false,
   side:T.DoubleSide,blending:T.AdditiveBlending,opacity:.09}),1)
  const loops=batch(new T.TorusGeometry(.69,.058,5,4),new T.MeshBasicMaterial(),16)
- const batches=[cars,bits,blips,strip,beam,loops]
+ const replay=batch(geo,new T.MeshBasicMaterial({transparent:true,opacity:.31,depthWrite:false}),1)
+ const batches=[cars,replay,bits,blips,strip,beam,loops]
+ const attitude=new T.Euler()
  const pos=new T.Vector3(),size=new T.Vector3(),turn=new T.Quaternion(),color=new T.Color(),matrix=new T.Matrix4()
  const up=new T.Vector3(0,1,0),normal=new T.Vector3(),guide=new Float32Array(10)
  function add(mesh,x,y,z,w,h,l,tint,a=0){
   const n=mesh.count
   if(n>=mesh.instanceMatrix.count)return
-  if(mesh!==beam)turn.setFromAxisAngle(up,-a)
+  if(mesh===cars){
+    const v=g.activity.rival.visible?g.activity.rival:null
+    const uphill=grade(x,z,sin(a),-cos(a)),cross=grade(x,z,cos(a),sin(a))
+    turn.setFromEuler(attitude.set(Math.atan(uphill)+(v?.dive||0),-a,Math.atan(cross)+(v?.bank||0),'YXZ'))
+    geo.attributes.state.setXY(n,v?.brake||0,0)
+  }else if(mesh!==beam)turn.setFromAxisAngle(up,-a)
   const i=mesh.count++
   mesh.setMatrixAt(i,matrix.compose(pos.set(x,y,z),turn,size.set(w,h,l)))
   mesh.setColorAt(i,color.setHex(tint))
  }
- function car(x,z,a,tint){
-  if((g.x-x)**2+(g.z-z)**2<175*175)add(cars,x,0,z,1,1,1,tint,a)
+ function car(x,z,a,tint,target=cars){
+  if((g.x-x)**2+(g.z-z)**2<175*175)add(target,x,heightAt(x,z),z,1,1,1,tint,a)
  }
  function guideLine(){
   const x=g.x,z=g.z,X=g.goalX,Z=g.goalZ,ns=abs(axis(x)-x)<abs(axis(z)-z),endNS=abs(axis(X)-X)<abs(axis(Z)-Z)
@@ -116,18 +124,12 @@ export function streetFX(scene,g){
   const a=g.activity
   if(!g.garage){
    indicators();patrol(g.patrol)
-   if(!g.photo&&(a.active||g.mode==='Heist'&&g.phase!==1))guideLine()
+   if(!g.photo&&(a.active&&!a.event.aurora||g.mode==='Heist'&&g.phase!==1))guideLine()
    if(a.active){
-     if(a.ghost.visible)car(a.ghost.x,a.ghost.z,a.ghost.a,cyan)
+     if(a.ghost.visible)car(a.ghost.x,a.ghost.z,a.ghost.a,cyan,replay)
      if(a.rival.visible)car(a.rival.x,a.rival.z,a.rival.a,0xff3f2a)
-     if(a.id===3){
-       car(139,202,0,0xffb814)
-       if(sin(g.time*8)>0)for(let i=-1;i<=1;i+=2)add(bits,139+i*.78,.65,204.4,.24,.15,.075,amber)
-     }
-     if(a.id===8)for(let j=-2;j<=2;j++){
-       car(271,326+j*6.3,-.31,0x20deff+j*23056)
-       car(257,326+j*6.3,.31,0xf67e48+j*918)
-     }
+     for(const c of eventCars(a))car(c.x,c.z,c.a,c.color)
+     if(a.id===3&&sin(g.time*8)>0)for(let i=-1;i<=1;i+=2)add(bits,139+i*.78,.65,204.4,.24,.15,.075,amber)
      if(a.id===4){
        add(bits,388,2.1,0,.24,4.2,.24,ink)
        add(bits,388,4.2,0,.81,.7,.52,amber)
@@ -137,11 +139,11 @@ export function streetFX(scene,g){
        const path=events[i].path
        if(a.cool[i]>0||(path[0]-g.x)**2+(path[1]-g.z)**2>122*122)continue
        const tint=i===9?red:i<3?amber:cyan
-       const high=3.15+.15*sin(g.time*2.1+i)
+       const high=heightAt(path[0],path[1])+3.15+.15*sin(g.time*2.1+i)
        const angle=atan2(path[0]-camera.position.x,camera.position.z-path[1])
        add(loops,path[0],high,path[1],.93,1.16,.83,tint,angle)
        add(blips,path[0],high,path[1],.21,.31,.21,white,g.time)
-       add(strip,path[0],.066,path[1],1.45,.028,1.45,tint,PI*.25)
+       add(strip,path[0],heightAt(path[0],path[1])+.066,path[1],1.45,.028,1.45,tint,PI*.25)
      }
    }
   }
@@ -149,6 +151,7 @@ export function streetFX(scene,g){
    const mesh=batches[i]
    mesh.visible=mesh.count>0
    if(mesh.visible){
+    if(mesh===cars)uploadPrefix(geo.attributes.state,mesh.count)
     uploadBatch(mesh)
     q.instances+=mesh.count
    }

@@ -8,6 +8,7 @@ const ignore=()=>{}
 // A fixed graph for the whole session. No per-impact buffer decoding or
 // oscillator creation. The radio streams one compressed track at a time.
 export function createAudio(settings,toast){
+  let fxBus,ambientBus,limitNode,roomSend,roomDelay
   let field,ctx,master,bus,engine,intake,gearbox,turbo,tyres,rain,wind,filter,opponent,pan,siren
   let playing=null,idx=settings.station||0,lastTrack=-1,radioOn=false,wanted=false
   let muted=false,live=false,lastGear=0,lastLanding=-1,wasBoost=false,lastBeat=-10,lastFrame=-10
@@ -52,8 +53,16 @@ export function createAudio(settings,toast){
       const limiter=ctx.createDynamicsCompressor()
       limiter.threshold.value=-8;limiter.ratio.value=9
       limiter.knee.value=4;limiter.attack.value=.004;limiter.release.value=.12
-      master.connect(limiter);limiter.connect(ctx.destination)
-      bus=ctx.createGain();bus.gain.value=0;bus.connect(master)
+      master.connect(limiter);limitNode=limiter;limiter.connect(ctx.destination)
+      fxBus=ctx.createGain();fxBus.connect(master)
+      bus=ctx.createGain();bus.gain.value=0;bus.connect(fxBus)
+      ambientBus=ctx.createGain();ambientBus.connect(master)
+      if(ctx.createDelay&&ctx.createChannelMerger){
+        roomSend=ctx.createGain();roomSend.gain.value=0
+        roomDelay=ctx.createDelay(.1);roomDelay.delayTime.value=.018
+        ambientBus.connect(roomDelay);roomDelay.connect(roomSend)
+        const rear=ctx.createChannelMerger(6);roomSend.connect(rear,0,4);roomSend.connect(rear,0,5);rear.connect(ctx.destination)
+      }
       // One 128 KiB mono buffer shared by all wind, road and transient voices.
       air=ctx.createBuffer(1,32768,24000)
       const samples=air.getChannelData(0)
@@ -71,19 +80,19 @@ export function createAudio(settings,toast){
       siren=source(bus,'triangle',null,720)
       gearbox=source(bus,'sine',null,235)
       turbo=source(bus,'sine',null,430)
-      wind=source(bus,'noise','lowpass',510,.7)
-      rain=source(bus,'noise','highpass',3300,.48)
+      wind=source(ambientBus,'noise','lowpass',510,.7)
+      rain=source(ambientBus,'noise','highpass',3300,.48)
       tyres=source(bus,'noise','bandpass',925,2.8)
       pan=ctx.createStereoPanner?ctx.createStereoPanner():ctx.createGain()
       pan.connect(bus)
       opponent=source(pan,'custom',firing,65)
-      for(let j=0;j<tones.length;j++)tones[j]=source(master,'sine',null,440)
-      for(let j=0;j<bursts.length;j++)bursts[j]=source(master,'noise','lowpass',700,.45)
+      for(let j=0;j<tones.length;j++)tones[j]=source(fxBus,'sine',null,440)
+      for(let j=0;j<bursts.length;j++)bursts[j]=source(fxBus,'noise','lowpass',700,.45)
       field=fieldAudio(ctx,bus,source,adjust,noise,note,filter)
       playing=new Audio()
       playing.volume=.32
       playing.preload='none'
-      playing.onended=autoNext
+      playing.onended=autoNext;mix()
     }
     if(ctx.state==='suspended'||ctx.state==='interrupted')ctx.resume().catch(ignore)
     if(wanted&&playing.paused)startRadio()
@@ -111,20 +120,20 @@ export function createAudio(settings,toast){
     else if(radioOn&&settings.radio&&!settings.mute)radio(true)
     if(report)toast(titles[idx])
   }
-  function announce(line,t){
+  function announce(line,t,onHud=false){
     if(!line||t<voiceUntil)return
-    if(settings.subtitles)toast(line)
+    if(settings.subtitles&&!onHud)toast(line)
     voiceUntil=t+2.25
     if(!window.speechSynthesis||!settings.radio||idx!==3&&idx!==5||speechSynthesis.speaking)return
     voice=voice||speechSynthesis.getVoices().find(v=>v.localService&&v.lang.startsWith('en'))
     if(!voice)return
     const msg=new SpeechSynthesisUtterance(line)
-    msg.voice=voice;msg.rate=1.09;msg.volume=.58
+    msg.voice=voice;msg.rate=1.09;msg.volume=.58*(settings.speech??100)/100
     speechSynthesis.speak(msg)
   }
   function comms(g,t){
     if(g.comms&&t>=voiceUntil){
-      announce(g.comms,t);g.comms=''
+      announce(g.comms,t,g.alertTime>0&&g.alert===g.comms);g.comms=''
     }
     if(t<nextVoice||!settings.radio||t<voiceUntil||g.garage||g.photo||g.time<0)return
     nextVoice=t+11
@@ -207,6 +216,7 @@ export function createAudio(settings,toast){
         noise(t,1150,630,.033,.13)
         break
       case 'bikeHorn':note(t,637,620,.083,.16);note(t,773,764,.044,.15);break
+      case 'bodyContact':noise(t,610,104,.108,.19);note(t,91,43,.085,.12);break
       case 'shunt':noise(t,2050,126,.16,.32);note(t,104,46,.16,.17);break
       case 'crash':
         placeReady=Math.max(placeReady,t+.34)
@@ -269,6 +279,19 @@ export function createAudio(settings,toast){
     adjust(opponent,hz,(.040+.112*rpm+.062*pass)*load/(1+best*.017),t,.051)
   }
 
+  function mix(){
+    if(!ctx||!playing)return
+    const t=ctx.currentTime
+    fxBus.gain.setTargetAtTime((settings.effects??100)/100,t,.018)
+    ambientBus.gain.setTargetAtTime(live?(settings.ambience??100)/100:0,t,.02)
+    playing.volume=.32*Math.max(0,duck)*(settings.music??100)/100
+    limitNode.threshold.value=settings.output==='headphones'?-15:-8
+    if(roomSend){
+      const surround=settings.output==='surround'&&ctx.destination.maxChannelCount>=6
+      try{ctx.destination.channelCount=surround?6:Math.min(2,ctx.destination.maxChannelCount||2)}catch{}
+      roomSend.gain.value=surround?.36:0
+    }
+  }
   function update(g,blocked){
     if(!ctx)return
     const t=ctx.currentTime
@@ -279,7 +302,7 @@ export function createAudio(settings,toast){
     }
     const active=!!g?.grid&&!blocked&&!muted
     if(live!==active){
-      live=active
+      live=active;mix()
       bus.gain.setTargetAtTime(live?1:0,t,.04)
       lastFrame=-10
     }
@@ -292,7 +315,7 @@ export function createAudio(settings,toast){
     lastFrame=t
     comms(g,t)
     const amount=(g.duck??1)*(t<voiceUntil?.38:1)*(g.director?.active?.45:1)
-    if(duck!==amount){duck=amount;master.gain.setTargetAtTime(.455*duck,t,.058);playing.volume=.32*duck}
+    if(duck!==amount){duck=amount;master.gain.setTargetAtTime(.455*duck,t,.058);playing.volume=.32*duck*(settings.music??100)/100}
     const velocity=g.v, speed=clamp(velocity/92,0,1), gear=g.gear??(velocity<.5?0:Math.min(8,1+Math.floor(velocity/11.6)))
     const rpm=clamp(g.rpm??(speed*.58+(velocity%11.6)*.036),0,1)
     const load=g.time<0?.17:g.finished?.14:g.throttle||0
@@ -343,5 +366,5 @@ export function createAudio(settings,toast){
     bursts.fill(null);tones.fill(null)
     live=wanted=radioOn=false;lastTrack=-1;lastBeat=lastFrame=-10
   }
-  return {setup,sfx,next,update,dispose}
+  return {setup,sfx,next,update,dispose,mix}
 }

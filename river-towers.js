@@ -107,6 +107,13 @@ const fragmentShader=`
    vec2 aa=max(vec2(.001),fwidth(vec2(x,y))*.65);
    vec3 accent=k<1.?vec3(.16,.95,1.):k<2.?vec3(1.,.55,.16):k<3.?vec3(.85,.28,.56):
      k<4.?vec3(.73,.88,1.):k<5.?vec3(.17,1.,.67):vec3(.42,.36,1.);
+   float east=smoothstep(9250.,9900.,world.x);
+   float region=clamp(floor((world.z+6550.)/2620.),0.,4.);
+   vec3 district=region<1.?vec3(.42,.82,1.):region<2.?vec3(1.,.28,.41):
+     region<3.?vec3(.25,1.,.84):region<4.?vec3(.75,.49,1.):vec3(1.,.57,.18);
+   accent=mix(accent,district,.62*east);
+   float neighborhood=floor((world.x-6611.)/2818.);
+   if(east>.5)family=mod(floor(seed*.25)+neighborhood+region,5.);
    vec3 key=vec3(1.,.76,.49);
    float slope=clamp(.36+.23*N.z-.38*N.x+.42*N.y,0.,1.);
    vec3 stone=vec3(.062,.079,.106)*(.45+slope)+day*vec3(.18,.21,.25)+accent*.025;
@@ -118,7 +125,8 @@ const fragmentShader=`
    if(mode<.5&&abs(N.y)<.5){
      float edge=.5*area-abs(x);
      float pitch=family<1.?3.2:family<2.?4.1:3.62;
-     float cols=ceil(area/(family<2.?2.26:3.29));
+     pitch+=east*(region==4.?.81:region==0.?-.33:.0);
+     float cols=ceil(area/((family<2.?2.26:3.29)+east*(region==0.?-.42:region==3.?.75:0.)));
      vec2 stepSize=vec2(area/cols,pitch);
      vec2 grid=vec2(x+area*.5,y-5.3)/stepSize;
      vec2 cell=floor(grid);
@@ -408,9 +416,10 @@ export function riverTowersScene(scene){
  return function update(g,camera,q){
    const p=camera.position
    const level=!q.level||q.shed||q.memoryPressure?0:q.level
-   const reach=min(camera.far-4,level===0?738:level===1?944:1064)
+   const prefs=q.options||{}
+   const reach=min(camera.far-4,(level===0?738:level===1?944:1064)+(prefs.extension||0)*.65)
    boxes.visible=palms.visible=false
-   if(p.x<6650-reach||p.x>9550+reach||abs(p.z)>6250+reach)return
+   if(p.x<6650-reach||p.x>20400+reach||abs(p.z)>6250+reach)return
    if(abs(cx-p.x)>52||abs(cz-p.z)>52){
      cx=p.x;cz=p.z
      lots=riverTowers(cx,cz,1192)
@@ -422,7 +431,7 @@ export function riverTowersScene(scene){
    uniforms.tick.value=g.shared?.time??g.time
    palms.material.color.setRGB(.63+.49*g.day,.71+.39*g.day,.83+.16*g.day)
    frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
-   const foliage=level===0?102:level===1?172:245
+   const foliage=(level===0?102:level===1?172:245)*[.4,.72,1][prefs.grass??2]
    // Only rebuild and upload a skyline if a visible plot changes LOD.
    // Time, light and weather remain independent shader uniforms.
    for(let i=0;i<lots.length;i++){

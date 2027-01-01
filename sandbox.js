@@ -71,6 +71,9 @@ export function action(g,k,tap){
   if(g.mode==='Heist'&&g.phase===1){g.alert='ESCAPE FIRST';g.alertTime=1.2;return}
   if(g.walking){
    if(hypot(g.park.x-g.x,g.park.z-g.z,(g.character.floorY??heightAt(g.x,g.z))-(g.vehicleY??heightAt(g.park.x,g.park.z)))>4){g.alert='MOVE CLOSER TO YOUR CAR';g.alertTime=1.4;return}
+   const offset=(g.character.yaw??g.a)-g.park.a
+   g.lookYaw=Math.atan2(Math.sin(offset),Math.cos(offset))
+   g.lookPitch=Math.max(-.27,Math.min(.83,(g.character.pitch??.19)-.19))
    g.walking=false;resetChassis(g);g.turn=g.slide=0;beginTransfer(g);g.x=g.park.x;g.z=g.park.z;g.a=g.park.a;g.speed=g.v=0
   }else{
    const speed=hypot(g.v,g.slide),p=g.character,age=tap-p.exitTap
@@ -101,7 +104,7 @@ export function action(g,k,tap){
        g.alert='MOVE AWAY FROM THE WALL';g.alertTime=1.4;return
      }
    }
-   g.character.yaw=g.a;g.character.pitch=.19;g.walking=true;g.park.x=g.x;g.park.z=g.z;g.park.a=g.a;g.speed=g.v=g.slide=g.throttle=g.brake=g.turn=0;g.gear=1;g.boosting=false
+   g.character.yaw=g.a+(g.lookYaw||0);g.character.pitch=.19+(g.lookPitch||0);g.walking=true;g.park.x=g.x;g.park.z=g.z;g.park.a=g.a;g.speed=g.v=g.slide=g.throttle=g.brake=g.turn=0;g.gear=1;g.boosting=false
    resetChassis(g);g.x+=cos(g.a)*side;g.z+=sin(g.a)*side;g.alertTime=0;beginTransfer(g)
    g.character.floorY=g.surfaces?.probe(g.x,g.z,y,0,0,.65).floor??heightAt(g.x,g.z)
    if(bail){

@@ -4,6 +4,7 @@ import {cutwayCell} from './cutways.js'
 import {riverCanvas} from './river-canvas.js'
 import {riverRoute} from './river-chart.js'
 import {streetLight as lampState} from './street-signals.js'
+import {eventCars} from './street-rival.js'
 import {streetRoster} from './street-visits.js'
 import {doorActivity,streetSlots} from './visits.js'
 // North-up, metre-accurate arcade renderer. The existing drive simulation,
@@ -703,11 +704,7 @@ function actors(b,g){
  if(a?.active){
    if(a.ghost?.visible){c.globalAlpha=.48;car(b,a.ghost.x,a.ghost.z,a.ghost.a,lightblue,'tour');c.globalAlpha=1}
    if(a.rival?.visible)car(b,a.rival.x,a.rival.z,a.rival.a,red,'tour')
-   if(a.id===3)car(b,139,202,0,yellow,'sedan',16)
-   if(a.id===8)for(let i=-2;i<=2;i++){
-    car(b,271,326+i*6.3,-.31,paint[3+i],'coupe',16)
-    car(b,257,326+i*6.3,.31,paint[5+i],'sedan',16)
-   }
+   for(const v of eventCars(a))car(b,v.x,v.z,v.a,'#'+v.color.toString(16).padStart(6,'0'),'sedan',16)
  }
  if(p?.barrier&&visible(b,p.bx,p.bz,9)){
   c.save();c.translate(p.bx,p.bz);if(!p.vertical)c.rotate(PI*.5)

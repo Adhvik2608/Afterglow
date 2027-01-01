@@ -67,7 +67,7 @@ export function fieldAudio(ctx,bus,source,adjust,noise,note,engineFilter){
  const nearest=new Int16Array(4),scores=new Float32Array(4)
  const target=(p,v,t)=>p.setTargetAtTime(v,t,.065)
  const listener={nearest:null,through:1,heading:0}
- let lastT=-1,lastG,foot=0,phase=0,room,walking,pov,clip,hit=-1,rustle=-1,wood=-1,cone=-1,mode
+ let lastT=-1,lastG,foot=0,phase=0,room,walking,pov,clip,hit=-1,rustle=-1,wood=-1,metal=-1,cone=-1,mode
  function update(g,t){
    const now=g.roam,dt=min(.08,max(0,t-lastT)),changed=lastG!==g
    if(!now&&lastG===g)return
@@ -165,6 +165,15 @@ export function fieldAudio(ctx,bus,source,adjust,noise,note,engineFilter){
      }
      if(g.time-g.coneTime<.1&&g.coneTime!==cone){
        cone=g.coneTime;noise(t,2210,460,.127,.092);note(t,235,64,.095,.141)
+     }
+     if(g.impact?.material==='metal'&&metal!==g.impact.time&&g.time-g.impact.time<.135){
+       metal=g.impact.time
+       const intensity=min(1,g.impact.deltaV*.056)
+       noise(t,3160,580,.162*intensity,.13);note(t,640,151,.056*intensity,.15)
+       if(g.impact.glass)for(let i=0;i<5;i++){
+         noise(t+.024+.015*i,8400-i*532,1540,.063-.008*i,.078)
+         note(t+.018+.014*i,3850+i*713,2200+i*531,.023,.041)
+       }
      }
      if(g.impact?.material==='wood'&&g.impact.time!==wood&&g.time-g.impact.time<.135){
        wood=g.impact.time

@@ -8,6 +8,7 @@ import {neonGates} from './rush-gates.js'
 import {createGhost} from './ghost.js'
 import {createField} from './field.js'
 import {createEffects,precipitation} from './particles.js'
+import {broadcastCamera} from './broadcast-camera.js'
 import {createCockpit} from './cockpit.js'
 import {V,pointTo,yaw,bend,mix,clamp,active,pitch,roll} from './circuit.js'
 const up=V(0,1,0),poses=[[0,2.12,7.48,1.03,-4.8,58],[0,3.72,10.4,.7,-6,56],[0,1.2,-.38,1.07,-8.3,72],[0,1.53,-6.8,.89,1.3,58]]
@@ -32,12 +33,13 @@ function releaseTree(obj,keepTextures=false){
 function compositor(renderer,target){
  const scene=new T.Scene(),cam=new T.Camera()
  const glow=new T.WebGLRenderTarget(16,16,{depthBuffer:false})
- const uniforms={film:{value:filmTable()},clarity:{value:0},texel:{value:new T.Vector2()},visor:{value:0},clockTime:{value:0},velocity:{value:0},aspect:{value:1},frame:{value:target.texture},spark:{value:null},light:{value:0},grade:{value:0},pixel:{value:new T.Vector2()},delta:{value:new T.Vector2()},jet:{value:0}}
+ const uniforms={incoming:{value:null},handoff:{value:0},film:{value:filmTable()},clarity:{value:0},texel:{value:new T.Vector2()},visor:{value:0},clockTime:{value:0},velocity:{value:0},aspect:{value:1},frame:{value:target.texture},spark:{value:null},light:{value:0},grade:{value:0},pixel:{value:new T.Vector2()},delta:{value:new T.Vector2()},jet:{value:0}}
  const vertexShader='varying vec2 coord;void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}'
  const glowMat=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader:`
- varying vec2 coord;uniform sampler2D frame;uniform vec2 delta;
+ varying vec2 coord;uniform sampler2D frame,incoming;uniform vec2 delta;uniform float handoff;
  vec3 bright(vec2 uv){
    vec3 c=texture2D(frame,uv).rgb;
+   if(handoff>0.)c=mix(c,texture2D(incoming,uv).rgb,handoff);
    return c*smoothstep(.41,.96,max(c.r,max(c.g,c.b)));
  }
  void main(){
@@ -48,8 +50,10 @@ function compositor(renderer,target){
  const mat=new T.ShaderMaterial({uniforms,vertexShader,defines:{VESPER_FILM:1,VESPER_VISOR:1,VESPER_SHARP:1,VESPER_BLOOM:1},fragmentShader:shader})
  const lean=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader:shader})
  const screen=new T.Mesh(new T.PlaneGeometry(2,2),mat);screen.frustumCulled=false;scene.add(screen)
- function draw(q,p,jet,cockpit,time,speed){
+ function draw(q,p,jet,cockpit,time,speed,other,transition){
   const u=uniforms
+  u.handoff.value=transition
+  u.incoming.value=transition?other.texture:null
   u.texel.value.set(1/target.width,1/target.height)
   u.clarity.value=q.sharpen?1:0;u.aspect.value=target.width/target.height
   u.clockTime.value=time;u.velocity.value=Math.min(1,speed/92)
@@ -89,6 +93,14 @@ export function renderer3D(canvas,context){
  function observeInstances(o){
    if(o.isInstancedMesh||o.geometry?.isInstancedBufferGeometry)o.onBeforeRender=countInstances
  }
+ const sideCamera=broadcastCamera()
+ // Use one extra colour buffer only for the trackside broadcast. The
+ // main target holds the outgoing view until the handoff has finished.
+ let alternate=null,hudCamera=camera
+ const previousLens=new T.PerspectiveCamera()
+ function releaseBroadcast(){
+   alternate?.dispose();alternate=null;sideCamera(null,null)
+ }
  const pos=V(),aim=V(),center=V(),resolve=compositor(renderer,target)
  function ensure(city){
   if(urban===city&&routeKey===active.id)return
@@ -115,12 +127,14 @@ export function renderer3D(canvas,context){
   lightShow=rushMesh=null;scene=world=hero=field=fx=ghost=null;urban=routeKey=null;step=-1
   overlay?.dispose?.();overlay=null
   weather.dispose();weather=null
-  mirror.dispose();target.dispose();resolve.glow.dispose();resolve.dispose();scale=0
+  releaseBroadcast();mirror.dispose();target.dispose();resolve.glow.dispose();resolve.dispose();scale=0
   renderer.renderLists.dispose()
  }
  let pw=0,ph=0,bw=0,bh=0,scale=0
  function resize(w,h,q){
   let outputRatio=Math.min(q.phone?(q.profile==='mp'?1.42:q.profile==='eco'?1.28:1.55):1.25,devicePixelRatio||1,q.phone?Math.sqrt((q.profile==='eco'?515000:q.profile==='mp'?825000:990000)/(w*h)):Infinity,(q.profile==='eco'?1280:q.profile==='showcase'?2048:1600)/w,(q.profile==='eco'?820:1100)/h)
+  if(q.profile==='showcase'&&!q.phone&&!q.limited&&!q.memoryPressure)outputRatio=Math.min(devicePixelRatio||1,2,3840/w,2160/h)
+  outputRatio=Math.min(outputRatio,(q.options?.outputSize||2160)/h)
   bw=Math.round(outputRatio*w);bh=Math.round(outputRatio*h)
   if(canvas.width!==bw||canvas.height!==bh)renderer.setSize(bw,bh,false)
   scale=0
@@ -133,6 +147,7 @@ export function renderer3D(canvas,context){
   const mw=Math.max(8,Math.round(bw*factor*mini)),mh=Math.max(8,Math.round(bh*factor*mini))
   if(scale===factor&&mirror.width===mw&&mirror.height===mh)return
   pw=Math.round(bw*factor);ph=Math.round(bh*factor);scale=factor
+  if(pw!==target.width||ph!==target.height)sideCamera(null,null)
   target.setSize(pw,ph)
   mirror.setSize(mw,mh)
  }
@@ -150,6 +165,8 @@ export function renderer3D(canvas,context){
    renderer.info.reset();instances=0
    if(camera.view?.enabled)camera.clearViewOffset()
    camera.aspect=factor;camera.far=q.distance+10
+   let transition=0,output=target
+   if(mode!==4||menu||g.clipTime!=null||g.finishTime!=null)releaseBroadcast()
    const cockpit=mode===2&&!menu&&g.finishTime==null
    if(g.clipTime!=null){
     const t=g.clipTime,side=g.clipSide
@@ -175,12 +192,19 @@ export function renderer3D(canvas,context){
     camera.fov=37*(portrait?clamp(.868/factor,1,1.86):Math.min(1,1.68/factor))
     camera.setViewOffset(bw,bh,-bw*(portrait?.02:.129),-bh*(portrait?.019:.026),bw,bh)
    }else if(mode===4){
-    const ahead=48-(z+12)%60
-    const side=bend(z+ahead,24)>0?-1:1
-    pointTo(camera.position,z+ahead,side*8.4,4.7)
-    pointTo(aim,z+1.5,x,.76)
-    camera.up.copy(up);camera.lookAt(aim)
-    camera.fov=clamp(790/(9+camera.position.distanceTo(aim)),16,51)
+    kick=0
+    const edit=sideCamera(camera,g,dt,factor,q.options?.height||0)
+    if(edit.blend<1){
+      transition=edit.blend
+      if(!alternate){
+        alternate=new T.WebGLRenderTarget(8,8)
+        alternate.texture.colorSpace=T.SRGBColorSpace
+      }
+      const cap=q.memoryPressure||q.limited?960:1920
+      const ratio=Math.min(1,cap/Math.max(pw,ph))
+      if(!edit.outgoing)alternate.setSize(Math.max(1,Math.round(pw*ratio)),Math.max(1,Math.round(ph*ratio)))
+      if(!edit.outgoing)output=alternate
+    }
    }else{
     let dynamic=p<=2&&!g.stable,shock=g.shake*(dynamic?.52:.12),sway=dynamic?.61:.15,speed=g.v/90
     let lean=clamp(bend(z+13)*28,-.8,.8)
@@ -196,6 +220,14 @@ export function renderer3D(canvas,context){
     camera.fov=params[5]+kick*5+3*speed+(factor<1.2?13:0)
    }
    camera.updateProjectionMatrix();camera.updateMatrixWorld()
+   // Multiplayer name tags follow the dominant image, even on frames
+   // when the other lens is updating. Never alternate projected labels.
+   hudCamera=camera
+   if(g.live){
+     const dominant=transition>=.5?alternate:target
+     if(output===dominant)previousLens.copy(camera)
+     else hudCamera=previousLens
+   }
    let grid=menu?menuGrid:g.grid
    if(menu)for(let i=0;i<8;i++)menuGrid[i].s=z+menuGrid[i].offset
    const ride=menu||g.clipTime!=null?null:g.chassis
@@ -210,8 +242,8 @@ export function renderer3D(canvas,context){
    rushMesh?.(g)
    lightShow(g,camera,dt,q,menu)
    ghost(g,menu)
-   world.draw(renderer,camera,time,q,z,mirrorPass,menu,target)
-   resolve.draw(q,p,kick,cockpit,time,g.v)
+   world.draw(renderer,camera,time,q,z,mirrorPass,menu,output)
+   resolve.draw(q,p,kick,cockpit,time,g.v,alternate,transition)
    if(q.graph&RAIN)weather(renderer,g,time,q,menu,cockpit)
    if(cockpit){
     if(!overlay)overlay=createCockpit()
@@ -234,5 +266,5 @@ export function renderer3D(canvas,context){
    for(let i=0;i<list.length;i++)if(!list[i].isReady())return false
    return true
  }
- return {resize,render,unload,prepare,ready,renderer,camera,get width(){return pw},get height(){return ph}}
+ return {resize,render,unload,prepare,ready,renderer,get camera(){return hudCamera},get width(){return pw},get height(){return ph}}
 }

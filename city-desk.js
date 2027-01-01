@@ -15,7 +15,7 @@ const area=p=>p.waterfront?'Aurora Reach':districts[p.r]
 export function districtList(r){
  if(r===25){
    const entries=[]
-   for(let i=50;i<74;i++)for(let j=-48;j<48;j++)for(const p of streetBlock(i,j))if(p.waterfront)entries.push(p)
+   for(let i=50;i<156;i++)for(let j=-48;j<48;j++)for(const p of streetBlock(i,j))if(p.waterfront)entries.push(p)
    return entries
  }
  const list=[],x=districtX(r)/132,z=districtZ(r)/132

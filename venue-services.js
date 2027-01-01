@@ -1,3 +1,4 @@
+import {routine} from './lifestyle.js'
 import {balance,commit,spend,payShift} from './save.js'
 import {service} from './shop.js'
 import {names} from './neighbours.js'
@@ -56,11 +57,14 @@ export function order(g,i){
  if(effect==='hat'){d.hat=!d.hat;commit();return d.hat?'Cap on':'Cap off'}
  if(effect==='outfit'){d.outfit=(d.outfit+1)%5;commit();return 'Outfit '+(d.outfit+1)+' equipped'}
  if(effect){
+   if(/Rest|Stay|check-in/i.test(item))routine(g,'rest')
    g.clock=g.career.settings.clock=effect;commit()
    return g.shared?.self>0?'Solo atmosphere saved · '+effect:'Outside now · '+effect
  }
  const price=cost(g,item,i)
  if(!spend(g,price))return 'You need $'+(price-balance())+' more. Try a shift here.'
+ if(/roll|basket|pastry|sandwich/i.test(item))routine(g,'meal')
+ if(/brew|juice|coffee|drink/i.test(item))routine(g,'drink')
  g.boost=1;commit();return item+' · Boost refilled'
 }
 export function passport(g){
