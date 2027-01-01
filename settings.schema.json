@@ -1,0 +1,1437 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Afterglow settings",
+  "type": "object",
+  "properties": {
+    "deadzone": {
+      "title": "Stick deadzone",
+      "type": "number",
+      "default": 0.115,
+      "enum": [
+        0.115,
+        0.16,
+        0.22,
+        0.04,
+        0.08
+      ]
+    },
+    "stickCurve": {
+      "title": "Steering curve",
+      "type": "number",
+      "default": 1,
+      "enum": [
+        1,
+        1.45,
+        1.9,
+        0.8
+      ]
+    },
+    "rumbleGain": {
+      "title": "Rumble strength",
+      "type": "number",
+      "default": 1,
+      "enum": [
+        1,
+        0.35,
+        0.65
+      ]
+    },
+    "turnRate": {
+      "title": "Keyboard turning",
+      "type": "number",
+      "default": 1,
+      "enum": [
+        1,
+        1.25,
+        1.5,
+        0.55,
+        0.75
+      ]
+    },
+    "mouseRamp": {
+      "title": "Mouse acceleration",
+      "type": "boolean",
+      "default": false,
+      "enum": [
+        false,
+        true
+      ]
+    },
+    "carLook": {
+      "title": "Driving sensitivity",
+      "type": "number",
+      "default": 1,
+      "enum": [
+        1,
+        1.25,
+        1.5,
+        0.55,
+        0.75
+      ]
+    },
+    "jumpCam": {
+      "title": "Solo stunt camera",
+      "type": "boolean",
+      "default": false,
+      "enum": [
+        false,
+        true
+      ]
+    },
+    "look0": {
+      "title": "Third person look",
+      "type": "number",
+      "default": 1,
+      "enum": [
+        1,
+        1.25,
+        1.5,
+        0.55,
+        0.75
+      ]
+    },
+    "fov0": {
+      "title": "Third-person FOV",
+      "type": "number",
+      "default": 53,
+      "enum": [
+        53,
+        59,
+        65,
+        43,
+        48
+      ]
+    },
+    "look1": {
+      "title": "Shoulder look",
+      "type": "number",
+      "default": 1,
+      "enum": [
+        1,
+        1.25,
+        1.5,
+        0.55,
+        0.75
+      ]
+    },
+    "fov1": {
+      "title": "Shoulder FOV",
+      "type": "number",
+      "default": 60,
+      "enum": [
+        60,
+        66,
+        72,
+        50,
+        55
+      ]
+    },
+    "look2": {
+      "title": "Wide look",
+      "type": "number",
+      "default": 1,
+      "enum": [
+        1,
+        1.25,
+        1.5,
+        0.55,
+        0.75
+      ]
+    },
+    "fov2": {
+      "title": "Wide FOV",
+      "type": "number",
+      "default": 64,
+      "enum": [
+        64,
+        70,
+        76,
+        54,
+        59
+      ]
+    },
+    "look3": {
+      "title": "First person look",
+      "type": "number",
+      "default": 1,
+      "enum": [
+        1,
+        1.25,
+        1.5,
+        0.55,
+        0.75
+      ]
+    },
+    "fov3": {
+      "title": "First-person FOV",
+      "type": "number",
+      "default": 74,
+      "enum": [
+        74,
+        80,
+        86,
+        64,
+        69
+      ]
+    },
+    "touchLayout": {
+      "title": "Touch steering",
+      "type": "string",
+      "default": "stick",
+      "enum": [
+        "stick",
+        "arrows"
+      ]
+    },
+    "touchGain": {
+      "title": "Touch response",
+      "type": "number",
+      "default": 1,
+      "enum": [
+        1,
+        1.22,
+        0.78
+      ]
+    },
+    "touchSide": {
+      "title": "Steering hand",
+      "type": "string",
+      "default": "left",
+      "enum": [
+        "left",
+        "right"
+      ]
+    },
+    "touchBuzz": {
+      "title": "Phone vibration",
+      "type": "boolean",
+      "default": true,
+      "enum": [
+        true,
+        false
+      ]
+    },
+    "crosshair": {
+      "title": "Crosshair target mode",
+      "type": "string",
+      "default": "simple",
+      "enum": [
+        "simple",
+        "complex"
+      ]
+    },
+    "hoverLook": {
+      "title": "Mouse look",
+      "type": "boolean",
+      "default": true,
+      "enum": [
+        false,
+        true
+      ],
+      "description": "Free look turns the camera with mouse movement alone. Hold to drag turns it only while you hold a mouse button. While mouse steering is on, this choice still applies on foot."
+    },
+    "arrowStrafe": {
+      "title": "On-foot arrows",
+      "type": "boolean",
+      "default": false,
+      "enum": [
+        false,
+        true
+      ]
+    },
+    "syncCap": {
+      "title": "VSync · match display",
+      "type": "boolean",
+      "default": false,
+      "enum": [
+        false,
+        true
+      ]
+    },
+    "adaptive": {
+      "title": "Dynamic resolution",
+      "type": "boolean",
+      "default": true,
+      "enum": [
+        true,
+        false
+      ]
+    },
+    "bindings": {
+      "title": "bindings",
+      "type": "object",
+      "default": {},
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^(Key[A-Z]|Digit[0-9]|Shift(Left|Right)|Arrow(Left|Up|Down|Right)|Space|Comma|Period|Slash|Backquote|Backspace|Home|End|Tab|Semicolon|Quote|Mouse[134]|Bracket(Left|Right)|Equal|Minus)$"
+      },
+      "propertyNames": {
+        "pattern": "^(Key[A-Z]|Digit[0-9]|Shift(Left|Right)|Arrow(Left|Up|Down|Right)|Space|Comma|Period|Slash|Backquote|Backspace|Home|End|Tab|Semicolon|Quote|Mouse[134]|Bracket(Left|Right)|Equal|Minus)$"
+      }
+    },
+    "subtitles": {
+      "title": "Radio subtitles",
+      "type": "boolean",
+      "default": true,
+      "enum": [
+        true,
+        false
+      ]
+    },
+    "station": {
+      "title": "Default radio station",
+      "type": "number",
+      "default": 0,
+      "enum": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    "palette": {
+      "title": "Color vision",
+      "type": "string",
+      "default": "default",
+      "enum": [
+        "default",
+        "protanopia",
+        "deuteranopia",
+        "tritanopia"
+      ]
+    },
+    "assist": {
+      "title": "Steering assist",
+      "type": "string",
+      "default": "partial",
+      "enum": [
+        "partial",
+        "full",
+        "off"
+      ]
+    },
+    "scale": {
+      "title": "HUD text",
+      "type": "number",
+      "default": 1,
+      "enum": [
+        1,
+        1.25,
+        1.5
+      ]
+    },
+    "stable": {
+      "title": "Steady camera",
+      "type": "boolean",
+      "default": false,
+      "enum": [
+        false,
+        true
+      ]
+    },
+    "difficulty": {
+      "title": "difficulty",
+      "type": "string",
+      "default": "pro"
+    },
+    "bestGhost": {
+      "title": "Personal best ghost",
+      "type": "boolean",
+      "default": false,
+      "enum": [
+        false,
+        true
+      ]
+    },
+    "stats": {
+      "title": "Performance meter",
+      "type": "boolean",
+      "default": false,
+      "enum": [
+        false,
+        true
+      ]
+    },
+    "camera": {
+      "title": "Starting race view",
+      "type": "number",
+      "default": 2,
+      "enum": [
+        2,
+        0,
+        1,
+        4
+      ]
+    },
+    "mute": {
+      "title": "Mute all audio",
+      "type": "boolean",
+      "default": false,
+      "enum": [
+        false,
+        true
+      ]
+    },
+    "radio": {
+      "title": "Station audio",
+      "type": "boolean",
+      "default": true,
+      "enum": [
+        true,
+        false
+      ]
+    },
+    "quality": {
+      "title": "Graphics preset",
+      "type": "string",
+      "default": "auto",
+      "enum": [
+        "auto",
+        "eco",
+        "mp",
+        "balanced",
+        "showcase"
+      ]
+    },
+    "pacing": {
+      "title": "Frame pacing",
+      "type": "string",
+      "default": "quality",
+      "enum": [
+        "quality",
+        "lock",
+        "ls"
+      ]
+    },
+    "cap": {
+      "title": "LS base cap",
+      "type": "number",
+      "default": 40,
+      "enum": [
+        30,
+        40,
+        50,
+        60
+      ]
+    },
+    "resolution": {
+      "title": "Internal resolution",
+      "type": "number",
+      "default": 1,
+      "enum": [
+        1,
+        0.85,
+        0.7,
+        0.55,
+        0.35
+      ]
+    },
+    "interpolate": {
+      "title": "Race motion",
+      "type": "boolean",
+      "default": true,
+      "enum": [
+        true,
+        false
+      ]
+    },
+    "bloom": {
+      "title": "Emissive bloom",
+      "type": "boolean",
+      "default": true,
+      "enum": [
+        false,
+        true
+      ]
+    },
+    "volumetric": {
+      "title": "Volumetric light",
+      "type": "boolean",
+      "default": true,
+      "enum": [
+        false,
+        true
+      ]
+    },
+    "grade": {
+      "title": "Color grading",
+      "type": "boolean",
+      "default": true,
+      "enum": [
+        false,
+        true
+      ]
+    },
+    "sharpen": {
+      "title": "Spatial upscale",
+      "type": "boolean",
+      "default": true,
+      "enum": [
+        true,
+        false
+      ]
+    },
+    "visor": {
+      "title": "Visor droplets",
+      "type": "boolean",
+      "default": true,
+      "enum": [
+        true,
+        false
+      ]
+    },
+    "wheel": {
+      "title": "Wheel pedals",
+      "type": "string",
+      "default": "buttons",
+      "enum": [
+        "buttons",
+        "split",
+        "combined"
+      ]
+    },
+    "windowMode": {
+      "title": "External scaler mode",
+      "type": "string",
+      "default": "window",
+      "enum": [
+        "window",
+        "borderless"
+      ]
+    },
+    "transmission": {
+      "title": "Race gearbox",
+      "type": "string",
+      "default": "auto",
+      "enum": [
+        "auto",
+        "manual",
+        "clutch"
+      ]
+    },
+    "abs": {
+      "title": "Race ABS",
+      "type": "boolean",
+      "default": true,
+      "enum": [
+        true,
+        false
+      ]
+    },
+    "tcs": {
+      "title": "Race TCS",
+      "type": "boolean",
+      "default": true,
+      "enum": [
+        true,
+        false
+      ]
+    },
+    "stm": {
+      "title": "Race stability",
+      "type": "boolean",
+      "default": true,
+      "enum": [
+        true,
+        false
+      ]
+    },
+    "ffb": {
+      "title": "Controller rumble",
+      "type": "boolean",
+      "default": false,
+      "enum": [
+        false,
+        true
+      ]
+    },
+    "layout": {
+      "title": "Gamepad layout",
+      "type": "string",
+      "default": "standard",
+      "enum": [
+        "standard",
+        "swap",
+        "south"
+      ]
+    },
+    "invert": {
+      "title": "Invert vertical look",
+      "type": "boolean",
+      "default": false,
+      "enum": [
+        false,
+        true
+      ]
+    },
+    "mouseSteering": {
+      "title": "Mouse steering",
+      "type": "boolean",
+      "default": false,
+      "enum": [
+        false,
+        true
+      ],
+      "description": "Move left or right to steer. The wheels ease straight when you stop. Steering keys take priority. Right-drag to look around in Free Roam."
+    },
+    "mouseSteerGain": {
+      "title": "Mouse steering sensitivity",
+      "type": "number",
+      "default": 1,
+      "enum": [
+        0.5,
+        0.75,
+        1,
+        1.25,
+        1.5,
+        2
+      ],
+      "description": "A shorter mouse movement gives the same turn at higher sensitivity. Camera sensitivity stays separate."
+    },
+    "effects": {
+      "title": "Sound effects",
+      "type": "number",
+      "default": 100,
+      "enum": [
+        0,
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45,
+        50,
+        55,
+        60,
+        65,
+        70,
+        75,
+        80,
+        85,
+        90,
+        95,
+        100
+      ]
+    },
+    "music": {
+      "title": "Radio volume",
+      "type": "number",
+      "default": 100,
+      "enum": [
+        0,
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45,
+        50,
+        55,
+        60,
+        65,
+        70,
+        75,
+        80,
+        85,
+        90,
+        95,
+        100
+      ]
+    },
+    "speech": {
+      "title": "Dialogue",
+      "type": "number",
+      "default": 100,
+      "enum": [
+        0,
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45,
+        50,
+        55,
+        60,
+        65,
+        70,
+        75,
+        80,
+        85,
+        90,
+        95,
+        100
+      ]
+    },
+    "ambience": {
+      "title": "Ambience",
+      "type": "number",
+      "default": 100,
+      "enum": [
+        0,
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45,
+        50,
+        55,
+        60,
+        65,
+        70,
+        75,
+        80,
+        85,
+        90,
+        95,
+        100
+      ]
+    },
+    "proximity": {
+      "title": "Proximity volume",
+      "type": "number",
+      "default": 100,
+      "enum": [
+        0,
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45,
+        50,
+        55,
+        60,
+        65,
+        70,
+        75,
+        80,
+        85,
+        90,
+        95,
+        100
+      ]
+    },
+    "output": {
+      "title": "Output mix",
+      "type": "string",
+      "default": "stereo",
+      "enum": [
+        "headphones",
+        "stereo",
+        "surround"
+      ],
+      "description": "Surround uses up to six output channels where the device supports them. Stereo on other hardware."
+    },
+    "height": {
+      "title": "Camera height",
+      "type": "number",
+      "default": 0,
+      "enum": [
+        -1,
+        0,
+        1
+      ]
+    },
+    "autoCenter": {
+      "title": "Vehicle auto-center",
+      "type": "boolean",
+      "default": false,
+      "enum": [
+        false,
+        true
+      ],
+      "description": "Off keeps your chosen angle until you move the mouse or press Home."
+    },
+    "bob": {
+      "title": "Head bob and fall motion",
+      "type": "boolean",
+      "default": true,
+      "enum": [
+        false,
+        true
+      ]
+    },
+    "vehicleFov": {
+      "title": "Vehicle chase FOV",
+      "type": "number",
+      "default": 48,
+      "enum": [
+        38,
+        40,
+        42,
+        44,
+        46,
+        48,
+        50,
+        52,
+        54,
+        56,
+        58,
+        60,
+        62,
+        64,
+        66,
+        68,
+        70,
+        72,
+        74,
+        76,
+        78
+      ]
+    },
+    "cockpitFov": {
+      "title": "Cockpit FOV",
+      "type": "number",
+      "default": 73,
+      "enum": [
+        53,
+        55,
+        57,
+        59,
+        61,
+        63,
+        65,
+        67,
+        69,
+        71,
+        73,
+        75,
+        77,
+        79,
+        81,
+        83,
+        85,
+        87,
+        89,
+        91,
+        93
+      ]
+    },
+    "brightness": {
+      "title": "Brightness",
+      "type": "number",
+      "default": 100,
+      "enum": [
+        65,
+        70,
+        75,
+        80,
+        85,
+        90,
+        95,
+        100,
+        105,
+        110,
+        115,
+        120,
+        125,
+        130,
+        135
+      ]
+    },
+    "radar": {
+      "title": "Radar",
+      "type": "string",
+      "default": "on",
+      "enum": [
+        "off",
+        "on",
+        "expanded"
+      ]
+    },
+    "hud": {
+      "title": "Driving HUD",
+      "type": "boolean",
+      "default": true,
+      "enum": [
+        false,
+        true
+      ]
+    },
+    "units": {
+      "title": "Measurement units",
+      "type": "string",
+      "default": "metric",
+      "enum": [
+        "metric",
+        "imperial"
+      ],
+      "description": "Speedometer and live route guidance. Course specifications stay in metric units."
+    },
+    "display": {
+      "title": "Screen mode",
+      "type": "string",
+      "default": "window",
+      "enum": [
+        "window",
+        "fullscreen"
+      ],
+      "description": "Fullscreen requires a browser gesture. Esc also exits browser fullscreen."
+    },
+    "aspect": {
+      "title": "Aspect ratio",
+      "type": "string",
+      "default": "auto",
+      "enum": [
+        "auto",
+        "16:9",
+        "21:9",
+        "4:3"
+      ],
+      "description": "Centers the world within your screen. The HUD stays at display resolution."
+    },
+    "refresh": {
+      "title": "Refresh rate cap",
+      "type": "number",
+      "default": 0,
+      "enum": [
+        0,
+        30,
+        40,
+        60,
+        90,
+        120,
+        144
+      ],
+      "description": "Caps the game clock. Physical refresh and VSync are controlled by the browser and display."
+    },
+    "outputSize": {
+      "title": "Output resolution",
+      "type": "number",
+      "default": 0,
+      "enum": [
+        0,
+        720,
+        900,
+        1080,
+        1440,
+        2160
+      ],
+      "description": "Maximum rendering height, limited by the screen, GPU profile and available memory."
+    },
+    "textures": {
+      "title": "Texture quality",
+      "type": "number",
+      "default": 2,
+      "enum": [
+        0,
+        1,
+        2
+      ]
+    },
+    "shader": {
+      "title": "Shader quality",
+      "type": "number",
+      "default": 2,
+      "enum": [
+        0,
+        1,
+        2
+      ]
+    },
+    "water": {
+      "title": "Water quality",
+      "type": "number",
+      "default": 2,
+      "enum": [
+        0,
+        1,
+        2
+      ]
+    },
+    "grass": {
+      "title": "Grass and foliage",
+      "type": "number",
+      "default": 2,
+      "enum": [
+        0,
+        1,
+        2
+      ]
+    },
+    "shadows": {
+      "title": "Shadow quality",
+      "type": "number",
+      "default": 2,
+      "enum": [
+        0,
+        1,
+        2
+      ]
+    },
+    "reflections": {
+      "title": "Reflection quality",
+      "type": "number",
+      "default": 2,
+      "enum": [
+        0,
+        1,
+        2
+      ]
+    },
+    "ao": {
+      "title": "Ambient occlusion",
+      "type": "number",
+      "default": 2,
+      "enum": [
+        0,
+        1,
+        2
+      ]
+    },
+    "tessellation": {
+      "title": "Road tessellation",
+      "type": "number",
+      "default": 2,
+      "enum": [
+        0,
+        1,
+        2
+      ]
+    },
+    "rayGI": {
+      "title": "Ray-traced GI",
+      "type": "number",
+      "default": 2,
+      "enum": [
+        0,
+        1,
+        2
+      ],
+      "description": "Ultra-Ref in Aurora Reach traces nearby proxy geometry. It falls back to raster lighting under load."
+    },
+    "rayMirror": {
+      "title": "Ray-traced reflections",
+      "type": "number",
+      "default": 2,
+      "enum": [
+        0,
+        1,
+        2
+      ],
+      "description": "Ultra-Ref in Aurora Reach traces nearby proxy geometry. It falls back to raster lighting under load."
+    },
+    "post": {
+      "title": "Post FX",
+      "type": "boolean",
+      "default": true,
+      "enum": [
+        false,
+        true
+      ]
+    },
+    "aa": {
+      "title": "Anti-aliasing",
+      "type": "string",
+      "default": "auto",
+      "enum": [
+        "auto",
+        "off",
+        "fxaa",
+        "msaa",
+        "taa"
+      ],
+      "description": "TAA needs floating-point buffers. MSAA requires supported multisample render targets. Adaptive fallback uses spatial edge smoothing."
+    },
+    "af": {
+      "title": "Anisotropic filtering",
+      "type": "number",
+      "default": 4,
+      "enum": [
+        1,
+        2,
+        4,
+        8,
+        16
+      ],
+      "description": "Applied to surface maps with mipmaps, up to the WebGL device limit."
+    },
+    "population": {
+      "title": "Population density",
+      "type": "number",
+      "default": 56,
+      "enum": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100
+      ]
+    },
+    "distanceScale": {
+      "title": "Distance scaling",
+      "type": "number",
+      "default": 100,
+      "enum": [
+        50,
+        55,
+        60,
+        65,
+        70,
+        75,
+        80,
+        85,
+        90,
+        95,
+        100
+      ]
+    },
+    "longShadows": {
+      "title": "Long shadows",
+      "type": "boolean",
+      "default": false,
+      "enum": [
+        false,
+        true
+      ]
+    },
+    "hiShadows": {
+      "title": "High-resolution shadows",
+      "type": "boolean",
+      "default": false,
+      "enum": [
+        false,
+        true
+      ]
+    },
+    "stream": {
+      "title": "High detail at speed",
+      "type": "boolean",
+      "default": true,
+      "enum": [
+        false,
+        true
+      ]
+    },
+    "extension": {
+      "title": "Extended distance",
+      "type": "number",
+      "default": 0,
+      "enum": [
+        0,
+        10,
+        20,
+        30,
+        40,
+        50,
+        60,
+        70,
+        80,
+        90,
+        100
+      ]
+    },
+    "shadowRange": {
+      "title": "Extended shadow distance",
+      "type": "number",
+      "default": 0,
+      "enum": [
+        0,
+        10,
+        20,
+        30,
+        40,
+        50,
+        60,
+        70,
+        80,
+        90,
+        100
+      ]
+    },
+    "autosave": {
+      "title": "Autosave garage progress",
+      "type": "boolean",
+      "default": true,
+      "enum": [
+        false,
+        true
+      ],
+      "description": "Stops automatic garage profile writes. Settings and competitive records still save. Use Save now for a manual checkpoint."
+    },
+    "landing": {
+      "title": "Landing page",
+      "type": "string",
+      "default": "menu",
+      "enum": [
+        "menu",
+        "story",
+        "roam",
+        "online"
+      ],
+      "description": "Invites and direct launch links take precedence. Story opens the five chapters of Aurora Reach."
+    },
+    "alerts": {
+      "title": "Phone notifications",
+      "type": "boolean",
+      "default": true,
+      "enum": [
+        false,
+        true
+      ],
+      "description": "Flash the phone icon and show a notification when a GPS destination changes."
+    },
+    "voice": {
+      "title": "Convoy voice chat",
+      "type": "boolean",
+      "default": false,
+      "enum": [
+        false,
+        true
+      ],
+      "description": "Off by default. Direct convoy peers within 65 m can hear you while transmitting. Microphone permission is requested only on a talk key press."
+    },
+    "ptt": {
+      "title": "Push to talk",
+      "type": "boolean",
+      "default": true,
+      "enum": [
+        false,
+        true
+      ],
+      "description": "Press the period key in an active convoy. Release to stop, or tap again in toggle mode. Pause and focus loss always stop the mic."
+    }
+  },
+  "additionalProperties": true,
+  "x-categories": {
+    "Gamepad / Controls": [
+      "mouseSteering",
+      "mouseSteerGain",
+      "layout",
+      "ffb",
+      "rumbleGain",
+      "deadzone",
+      "stickCurve",
+      "hoverLook",
+      "carLook",
+      "look0",
+      "look1",
+      "look2",
+      "look3",
+      "invert",
+      "mouseRamp",
+      "turnRate",
+      "arrowStrafe",
+      "assist",
+      "transmission",
+      "abs",
+      "tcs",
+      "stm",
+      "wheel",
+      "touchLayout",
+      "touchSide",
+      "touchGain",
+      "touchBuzz"
+    ],
+    "Keyboard / Mouse": [],
+    "Audio": [
+      "mute",
+      "effects",
+      "music",
+      "speech",
+      "ambience",
+      "radio",
+      "station",
+      "output",
+      "voice"
+    ],
+    "Camera": [
+      "hoverLook",
+      "mouseSteering",
+      "mouseSteerGain",
+      "fov0",
+      "fov3",
+      "fov1",
+      "fov2",
+      "vehicleFov",
+      "cockpitFov",
+      "height",
+      "autoCenter",
+      "bob",
+      "stable",
+      "jumpCam",
+      "camera"
+    ],
+    "Display": [
+      "brightness",
+      "radar",
+      "hud",
+      "crosshair",
+      "subtitles",
+      "units",
+      "scale",
+      "palette",
+      "stats"
+    ],
+    "Graphics": [
+      "quality",
+      "outputSize",
+      "aspect",
+      "refresh",
+      "display",
+      "syncCap",
+      "resolution",
+      "adaptive",
+      "textures",
+      "shader",
+      "shadows",
+      "reflections",
+      "water",
+      "grass",
+      "post",
+      "aa",
+      "af",
+      "ao",
+      "tessellation",
+      "population",
+      "distanceScale"
+    ],
+    "Advanced Graphics": [
+      "longShadows",
+      "hiShadows",
+      "stream",
+      "extension",
+      "shadowRange",
+      "rayGI",
+      "rayMirror",
+      "bloom",
+      "volumetric",
+      "grade",
+      "sharpen",
+      "visor",
+      "pacing",
+      "cap",
+      "windowMode",
+      "interpolate"
+    ],
+    "Saving and Startup": [
+      "autosave",
+      "landing",
+      "bestGhost"
+    ],
+    "Notifications": [
+      "alerts"
+    ],
+    "Voice Chat": [
+      "voice",
+      "ptt",
+      "proximity"
+    ]
+  }
+}

@@ -1,3 +1,4 @@
+import {bodyLength,bodyWidth} from './impacts.js'
 import {sweepWalls} from './solid-contact.js'
 import {inRiver} from './river-plan.js'
 // Chassis support is kept separate from the suspension's spring travel.
@@ -137,7 +138,7 @@ export function travel(g,dt,lastX,lastZ){
  const n=max(1,ceil(distance/.42)),step=dt/n
  let vx=dx/n,vz=dz/n
  const s=sin(g.a),c=cos(g.a),bike=g.vehicle.shape==='bike'
- const length=(bike?1:1.94)*(dx*s-dz*c>=0?1:-1),width=bike?.31:.87
+ const length=bodyLength(g.vehicle)*(dx*s-dz*c>=0?1:-1),width=bodyWidth(g.vehicle)
  let x=lastX,z=lastZ,y=g.vehicleY??heightAt(x,z),stopped=false
  for(let i=0;i<n;i++){
    let X=x+vx,Z=z+vz
@@ -172,7 +173,7 @@ export function travel(g,dt,lastX,lastZ){
      if(count){
        if(!stopped){
          const hit=g.bumperHit??={}
-         hit.material=material;hit.x=hx/count;hit.z=hz/count;hit.nx=nx;hit.nz=nz
+         hit.cx=x+first*vx;hit.cz=z+first*vz;hit.material=material;hit.x=hx/count;hit.z=hz/count;hit.nx=nx;hit.nz=nz
          // A broad wall can touch one end of the bumper millimetres
          // before the other. Confirm both ends share the plane within
          // the bumper's compression range. A pole still gets full torque.

@@ -128,7 +128,7 @@ window.checkAtlas=()=>{
      if((g.character.pov|0)!==mode)throw Error('Bad camera order')
      if(scene)atlas.indoor(gl,672,400,q)
      else atlas.planar(c,672,400,q)
-     if(!g.room||document.getElementById('indoorFocus').hidden===!!scene)throw Error('Crosshair mismatch')
+     if(!g.room||document.getElementById('indoorFocus'))throw Error('Duplicate indoor reticle')
      frames.add((scene?gl.domElement:c.canvas).toDataURL('image/jpeg',.52))
      labels.add(atlas.cycleView())
    }

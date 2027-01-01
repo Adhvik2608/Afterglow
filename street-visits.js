@@ -175,6 +175,8 @@ function clearThreshold(p,index,pool,n){
    const wait=p.speed<.3?max(0,1.13-abs(along))*(along<0?-1:1):0
    const next=Object.assign(pool.bystanders[index],p)
    next.x+=s*shift+c*wait;next.z+=-c*shift+s*wait
+   const b=p.contactBody
+   if(b&&b.x===p.x&&b.z===p.z){next.x=b.x;next.z=b.z}
    return next
  }
  return p
@@ -187,7 +189,7 @@ function sidestep(p,x,z,radius){
  const delta=min(.58,max(0,.68-p.forward))*t
  p.x+=p.intoX*delta;p.z+=p.intoZ*delta;p.forward+=delta
 }
-export function streetRoster(g){
+export function streetRoster(g,physics=false){
  const places=g.cityPlaces
  if(!places?.length||(g.shared?.density??g.density)===0||!Number.isFinite(g.cityTime))return g
  let pool=sets.get(g)
@@ -223,6 +225,10 @@ export function streetRoster(g){
         const v=pool.crowd[i]
         sidestep(p,v.x,v.z,1.19)
      }
+     // The door choreographer computes a fresh pose at draw time. Preserve
+     // the corrected capsule centre for this tick, including step-aside hits.
+     const b=p.contactBody
+     if(!physics&&b&&b.time===g.time&&b.id===p.actorId){p.x=b.x;p.z=b.z}
      pool.crowd[pool.walkers++]=p
    }
  }

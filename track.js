@@ -298,7 +298,7 @@ function drivePlayer(g,dt,keys,settings,wet,event){
   const throttle=cruise||keys.has('ArrowUp')||keys.has('KeyW')?1:clamp(Math.max(vertical,settings.throttle||0),0,1)
   const brake=keys.has('ArrowDown')||keys.has('KeyS')||keys.has('Space')?1:clamp(Math.max(-vertical,settings.brake||0),0,1)
   const keySteer=(keys.has('ArrowRight')||keys.has('KeyD')?1:0)-(keys.has('ArrowLeft')||keys.has('KeyA')?1:0)
-  const steer=keySteer||clamp(settings.touchX||settings.steer||0,-1,1)
+  const steer=keySteer||clamp(settings.touchX||settings.steer||settings.mouse?.axis||0,-1,1)
   const boost=keys.has('ShiftLeft')||keys.has('ShiftRight')||keys.has('KeyX')
   if(!boost||g.boost>.15)g.boostLock=false
   g.boosting=boost&&!g.boostLock&&g.boost>0&&brake<.1

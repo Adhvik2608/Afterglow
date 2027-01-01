@@ -31,7 +31,7 @@ test('Every river stop has two-way traffic and walking residents on the sampled 
      assert.equal(c,cars[i])
      assert.ok(Number.isFinite(c.x+c.z+c.a+c.v+c.steering+c.odometer))
      assert.ok(nearRiverRoad(c.x,c.z).edge<=0)
-     assert.ok(Math.max(Math.abs(c.x),Math.abs(c.z))<9995)
+     assert.ok(c.x>6580&&c.x<20700&&Math.abs(c.z)<6550)
      if(Math.hypot(c.x-g.x,c.z-g.z)>172||c.v<1)continue
      if(Math.cos(g.a-c.a)>.48)forward++
      if(Math.cos(g.a-c.a)<-.48)back++

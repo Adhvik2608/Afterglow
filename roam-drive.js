@@ -1,4 +1,4 @@
-import {vehicleStumble} from './balance.js'
+import {bodyContacts,prepareCrowd} from './street-bodies.js'
 import {workzone} from './workzone-contact.js'
 import {coastHeading} from './geography.js'
 import {cutwayAt} from './cutways.js'
@@ -15,9 +15,10 @@ import {TrafficAI} from './traffic-worker.js'
 import {createCrowd,resetCrowd,updateCrowd} from './city-traffic.js'
 import {inRiver,nearRiverRoad,riverRoads,riverSample} from './river-plan.js'
 import {resetRiverTraffic,updateRiverTraffic} from './river-traffic.js'
+import {eventCars} from './street-rival.js'
 import {createDirector} from './city-director.js'
 import {convoyContact} from './player-contact.js'
-import {wallImpact,vehicleImpact,moveContact} from './impacts.js'
+import {wallImpact,vehicleImpact,moveContact,sweptImpact} from './impacts.js'
 import {initPatrol,patrolStep} from './city-pursuit.js'
 import {initSandbox,weather,walk,score} from './sandbox.js'
 import {dynamics} from './sandbox-physics.js'
@@ -288,7 +289,7 @@ function routeVehicle(c,g,dt){
  if(!reach){c.x=clamp(c.x,-limit,limit);c.z=clamp(c.z,-limit,limit)}
  for(let j=0;j<g.count;j++){
    const o=g.traffic[j]
-   if(abs(o.x-c.x)<4.4&&abs(o.z-c.z)<4.4&&!(o.roadY>1.65))vehicleImpact(c,o,g)
+   if(abs(o.x-c.x)<5.2&&abs(o.z-c.z)<5.2&&!(o.roadY>1.65))vehicleImpact(c,o,g)
  }
  if((sight&&d2<(69+g.grade*5)**2)||d2<23**2)g.spotted=true
  g.closest=Math.min(g.closest,magnitude(d2))
@@ -304,10 +305,10 @@ function routeVehicle(c,g,dt){
  streetContact(g,c,d2,cop)
 }
 function streetContact(g,c,d2,cop){
- if(d2<36&&abs((g.walking?g.character?.floorY??0:g.vehicleY||0)-(c.roadY??heightAt(c.x,c.z)))<1.65){
+ if(d2<(g.walking?36:(6+(g.sweepTick||0)*(g.v+abs(c.v)))**2)&&abs((g.walking?g.character?.floorY??0:g.vehicleY||0)-(c.roadY??heightAt(c.x,c.z)))<1.65){
    if(!g.walking){
-     vehicleImpact(g,c)
-     if(!g.hit&&!cop&&!g.airborne&&g.v>11&&(!g.nearMiss||g.time-g.nearMiss.time>.72)){
+     if(sweptImpact(g,c,g.sweepTick,g.sweepX,g.sweepZ,c.oldX,c.oldZ)>0)g.sweepTick=0
+     if(!g.hit&&!cop&&!c.fixed&&!c.rival&&!g.airborne&&g.v>11&&(!g.nearMiss||g.time-g.nearMiss.time>.72)){
        const x=c.x-g.x,z=c.z-g.z,f=sin(g.a),h=cos(g.a)
        const side=abs(x*h+z*f),gap=side-(c.bike?1.18:1.74)
        const closing=abs(g.speed-c.v*cos(c.a-g.a))
@@ -317,16 +318,7 @@ function streetContact(g,c,d2,cop){
        }
      }
    }
-   else if(c.v>1.6&&g.character&&!g.character.height&&g.character.stumble<=0&&!g.character.actionLock){
-     const x=g.x-c.x,z=g.z-c.z,f=sin(c.a),h=cos(c.a)
-     if(abs(x*h+z*f)<(c.bike?.62:1.12)&&abs(x*f-z*h)<(c.bike?1.3:2.31)){
-       vehicleStumble(g,c)
-       if(!cop){
-         c.stunned=1.25;c.hazards=2.6
-         g.shared?.onHit(c,{x:g.x,z:g.z,nx:-f,nz:h,deltaV:Math.min(5,c.v*.5)})
-       }
-     }
-   }
+
  }
 }
 function incident(g,text,duration){
@@ -364,7 +356,7 @@ function mission(g,dt){
 import {terrainAt,heightAt} from './terrain.js'
 import {courtyard} from './courtyards.js'
 function contact(g,dt,x,z){
- if(!g.walking&&travel(g,dt,x,z))wallImpact(g,g.bumperHit)
+ if(!g.walking&&travel(g,dt,x,z)){g.sweepTick=0;wallImpact(g,g.bumperHit)}
 }
 function streetZone(g){
  return inRiver(g.x,g.z)?1:Math.max(abs(g.x),abs(g.z))>extent+275?-1:0
@@ -430,7 +422,7 @@ export function createDrive(level,settings){
   const drift=keys.has('Space')
   const jet=(keys.has('KeyX')||keys.has('ShiftLeft')||keys.has('ShiftRight'))&&(g.walking||g.mods?.boostEnabled!==false&&!g.airborne&&g.boost>.004&&!back&&g.speed>=0&&!drift)
   const turnOnFoot=g.walking&&!g.flat&&!settings.arrowStrafe&&!g.character.cover&&!g.character.gripWall
-  const steer=(keys.has('KeyD')||!turnOnFoot&&keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||!turnOnFoot&&keys.has('ArrowLeft')?1:0)||keys.touchX||keys.steer||0
+  const steer=(keys.has('KeyD')||!turnOnFoot&&keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||!turnOnFoot&&keys.has('ArrowLeft')?1:0)||keys.touchX||keys.steer||(!g.walking&&settings.mouseSteering&&keys.mouse?.axis)||0
   if(turnOnFoot&&!g.character.entry&&!g.character.ragdoll?.active){
     const turn=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'))
     if(turn){
@@ -441,6 +433,10 @@ export function createDrive(level,settings){
   }
   g.exit+=clamp((g.walking?1:0)-g.exit,-dt*3.2,dt*3.2)
   const lastX=g.x,lastZ=g.z
+  prepareCrowd(g)
+  g.sweepX=g.x;g.sweepZ=g.z;g.sweepTick=dt
+  for(let i=0;i<g.count;i++){const c=g.traffic[i];c.oldX=c.x;c.oldZ=c.z}
+  for(const c of g.cops){c.oldX=c.x;c.oldZ=c.z}
   if(g.walking){
    const pad=g.movePad
    if(pad&&(pad.x||pad.y))walk(g,dt,Math.max(0,pad.y),Math.max(0,-pad.y),pad.x,jet||pad.run)
@@ -448,7 +444,8 @@ export function createDrive(level,settings){
   }
   else{
   const v=g.speed
-  g.boosting=jet;g.boost=clamp(g.boost+dt*(jet?-.29:drift?.135:.076),0,1)
+  const refill=!g.shared&&!g.meet?.active&&inRiver(g.x,g.z)?1+.05*(g.activity.stations||0):1
+  g.boosting=jet;g.boost=clamp(g.boost+dt*(jet?-.29:(drift?.135:.076)*refill),0,1)
   g.throttle=gas||+jet;g.brake=drift?1:back
   const remote=Math.max(abs(g.x),abs(g.z))>extent
   const edge=remote?0:Math.min(abs(offset(g.x)),abs(offset(g.z)))
@@ -559,15 +556,22 @@ export function createDrive(level,settings){
     // pair advances once, even when a driver's decision rate is reduced.
     if(!replica)for(let j=0;j<i;j++){
       const o=g.traffic[j]
-      if(abs(o.x-c.x)<4.4&&abs(o.z-c.z)<4.4&&abs((o.roadY||0)-(c.roadY||0))<1.65)vehicleImpact(c,o,g)
+      if(abs(o.x-c.x)<5.2&&abs(o.z-c.z)<5.2&&abs((o.roadY||0)-(c.roadY||0))<1.65)vehicleImpact(c,o,g)
     }
     const ahead=fx*dx-fz*dz
     if(ahead>2&&ahead<35&&abs(dx*fz+dz*fx)<2.45&&cos(g.a-c.a)>.7&&
         (c.express?abs(g.vehicleY-c.roadY)<2.2:!g.aboveStreet))g.draft=Math.max(g.draft,1-ahead/35)
   }
   if(!g.coop?.active)g.activity.step(dt)
+  const activity=g.activity
+  if(activity.active){
+    const opponent=activity.rival
+    if(opponent.visible)streetContact(g,opponent,(opponent.x-g.x)**2+(opponent.z-g.z)**2,false)
+    for(const v of eventCars(activity))streetContact(g,v,(v.x-g.x)**2+(v.z-g.z)**2,false)
+  }
   if(g.mode==='Heist')mission(g,dt)
   else {score(g,dt);patrolStep(g,dt,newPatrol,routeVehicle,prep)}
+  bodyContacts(g,dt)
   ai.cpuMs+=(performance.now()-cpuStart-ai.cpuMs)*.12
   if(beforeX!==g.x||beforeZ!==g.z)contact(g,0,beforeX,beforeZ)
   serviceStep(g,dt)

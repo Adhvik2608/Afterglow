@@ -38,13 +38,15 @@ export class Quality {
    if(this.pacing==='ls')this.target=this.options.cap||40
    this.budget=1000/this.target
    this.level=Math.max(0,this.level-this.shed)
-   const fx=this.level>0&&this.headroom
+   this.level=Math.min(this.level,this.options.shader??2)
+   const fx=this.level>0&&this.headroom&&this.options.post!==false
    this.bloom=!!(fx&&this.options.bloom);this.volumetric=!!(fx&&this.options.volumetric)
    this.grade=!!(fx&&this.options.grade)
    this.distance=this.level===0?205:this.level===1?270:325
    this.mirror=!tier.reflection||!this.level||this.hold||this.shed?0:this.level===1?.29:.45
+   if(this.options.reflections===0)this.mirror=0
    this.mirrorCadence=this.profile==='mp'?3:this.level===2?1:2
-   this.reflectionSize=Math.min(tier.reflection,this.profile==='mp'?256:512)
+   this.reflectionSize=Math.min(tier.reflection,this.profile==='mp'||this.options.reflections===1?256:512)
    this.floodlights=this.p<=7&&this.level>0&&!this.stress
    this.sparks=Math.min(tier.sparks,this.level===0?12:this.level===1?32:56)
    this.sprayCap=Math.min(tier.spray,this.level===0?24:this.level===1?56:96)
@@ -117,7 +119,7 @@ export class Quality {
    const jitter=this.p95-this.p50
    const quiet=jitter<=Math.max(3,vs*.26)||(this.pacing==='ls'&&jitter<=vs+1)
    this.relief=!stressed&&quiet&&this.p95<over-1?this.relief+1:0
-   const floor=.35,cap=Math.min(this.options.resolution||1,this.p>=17?1:this.base)
+   const floor=this.reconstruct&&!this.memoryPressure&&this.profile==='showcase'?.82:this.reconstruct&&!this.memoryPressure&&this.profile==='balanced'?.75:.35,cap=Math.min(this.options.resolution||1,this.p>=17?1:this.base)
    if(this.options.adaptive===false)return false
    // Reduce fill cost first on a consistently slow touch GPU. A single
    // compile spike cannot trigger this path. Keep the high detail assets.
@@ -127,7 +129,7 @@ export class Quality {
      this.reset();this.details();return true
    }
    if(this.stress>=2&&this.level>0){
-     if(this.p50>this.budget*1.5)this.scale=Math.max(floor,this.scale-.12)
+     if(this.p50>this.budget*1.5)this.scale=Math.min(cap,Math.max(floor,this.scale-.12))
      this.shed++;this.reset();this.details();return true
    }
    if(this.relief>=9&&this.shed&&this.scale>=cap-.01){

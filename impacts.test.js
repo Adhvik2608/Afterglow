@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {PlaneGeometry} from 'three'
-import {wallImpact,vehicleImpact,moveContact} from './impacts.js'
+import {wallImpact,vehicleImpact,sweptImpact,moveContact} from './impacts.js'
 import {Surfaces} from './surfaces.js'
 import {travel} from './vehicle-contact.js'
 import {initPatrol} from './city-pursuit.js'
@@ -190,4 +190,55 @@ test('Drive loop applies wall, traffic and patrol responses at different tick ra
    }finally{g.activity.dispose()}
  }
  face.dispose()
+})
+
+test('Continuous impact never swaps sides, conserves momentum and dissipates energy across frame rates',()=>{
+ for(const hz of [15,30,60,120,240]){
+   const g=car(120),c=traffic(0,0,0)
+   g.z=4
+   const before=motion(g,c)
+   let impacts=0
+   for(let t=0;t<.08;t+=1/hz){
+     const a=g.z,b=c.z
+     g.z-=g.speed/hz;c.z-=c.v/hz
+     if(sweptImpact(g,c,1/hz,0,a,0,b))impacts++
+     assert.ok(g.z-c.z>3.87)
+   }
+   const after=motion(g,c)
+   assert.equal(impacts,1);near(before.pz,after.pz,.01)
+   assert.ok(after.energy<before.energy&&c.v>g.speed)
+ }
+})
+test('Swept near miss and nonphysical teleport do not transfer an impulse',()=>{
+ for(const [lane,start] of [[1.75,4],[0,450]]){
+  const g=car(120),c=traffic(lane,0,0)
+  g.z=-4
+  assert.equal(sweptImpact(g,c,1/15,0,start,lane,0),0);near(c.v,0);near(g.speed,120)
+ }
+})
+
+test('Crossing traffic cannot tunnel through a motorcycle or car on wet and dry roads',()=>{
+ for(const bike of [true,false])for(const wetness of [0,1]){
+   const g=car(120,bike?265:1500),c=traffic(4,0,120)
+   if(bike)g.vehicle.shape='bike'
+   c.a=PI/2;g.z=-4;g.wetness=wetness
+   const before=motion(g,c)
+   assert.ok(sweptImpact(g,c,1/15,0,4,-4,0)>0)
+   const after=motion(g,c)
+   near(before.px,after.px,.01);near(before.pz,after.pz,.01)
+   assert.ok(Number.isFinite(g.yawRate)&&after.energy<before.energy)
+ }
+})
+test('Successive front and rear contacts in a three-car pile dissipate energy',()=>{
+ for(const wetness of [0,1]){
+   const g=car(32),front=traffic(.18,-3.77,0),rear=traffic(-.1,3.74,41)
+   g.wetness=wetness
+   const total=()=>motion(g,front).energy+motion(g,rear).energy-motion(g,traffic()).energy
+   let prev=total()
+   for(let i=0;i<10;i++)for(const c of [front,rear]){
+     vehicleImpact(g,c);const e=total()
+     assert.ok(e<=prev+.01);prev=e
+   }
+   assert.ok(front.v>0&&rear.v<41&&Number.isFinite(g.yawRate))
+ }
 })

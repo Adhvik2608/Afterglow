@@ -5,7 +5,7 @@ import {riverStops} from './river-plan.js'
 import {locate,unmap,bearing} from './geography.js'
 import {cityLayer,projectRoute} from './city-chart.js'
 
-const worldScale=1120/16550,frames=[]
+const worldScale=1120/27300,frames=[]
 const world={factor:worldScale,ox:20+6600*worldScale,oy:580}
 function frame(r){
  if(r===undefined)return world
@@ -76,8 +76,8 @@ export function chart(canvas,g,r,mark,overview,route,touring,path){
        dot(x,y,14,'#121c2c');dot(x,y,9,'#ffad63')
      }else{dot(x,y,6,'#061724');dot(x,y,3,'#c4d6de')}
      c.shadowColor='#02111d';c.shadowBlur=6
-     tag(districts[i].toUpperCase(),x,y-27,26,picked?'#ffc082':'#fff',150)
-     tag(themes[i].toUpperCase(),x,y+26,18,'#c4d9dd',135)
+     tag(districts[i].toUpperCase(),x,y-27,20,picked?'#ffc082':'#fff',99)
+     tag(themes[i].toUpperCase(),x,y+26,15,'#c4d9dd',95)
      c.shadowBlur=0
    }
    c.fillStyle='#091a29ef';c.fillRect(0,0,w,106);c.fillRect(0,1054,w,106)
@@ -87,7 +87,7 @@ export function chart(canvas,g,r,mark,overview,route,touring,path){
    tag('AURORA REACH',1019,66,35,'#ffb069',234)
    for(const p of riverStops){
      const {x,y}=screen(p.x,p.z)
-     dot(x,y,mark===p?19:11,'#08192d');dot(x,y,mark===p?14:7,'#ffb069')
+     dot(x,y,mark===p?13:8,'#08192d');dot(x,y,mark===p?9:5,'#ffb069')
    }
    line(20,1054,1140,1054,2,'#2a4358')
    tag('N ↑',55,1103,27,'#e5f8fa',68)

@@ -51,7 +51,7 @@ test('Side sweep catches a short wall while drifting and lets the car pull free'
  const g=car();g.surfaces=new Surfaces();g.surfaces.addCore(new PlaneGeometry(.6,3),1.6,0,Math.PI/2)
  g.x=1.1;g.speed=0;g.slide=24
  assert.ok(travel(g,.05,0,0))
- close(g.x,.73,.003);wallImpact(g,g.bumperHit);assert.ok(g.slide<0)
+ close(g.x,1.6-(1.57*.5+.172),.003);wallImpact(g,g.bumperHit);assert.ok(g.slide<0)
  const x=g.x;g.x-=.2;assert.equal(travel(g,.02,x,0),false)
 })
 test('Wood, metal and concrete use distinct restitution and transmit a corner kick',()=>{

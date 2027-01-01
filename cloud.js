@@ -25,7 +25,7 @@ export async function vault(code,action,snapshot){
 const city='vesper-events-v1'
 function records(items){
  if(!Array.isArray(items))return []
- return items.slice(0,11).map(r=>{
+ return items.slice(0,36).map(r=>{
    if(!Number.isFinite(r?.value)||r.value<0||![1,2,3].includes(r.medal))return null
    const replay=Array.isArray(r.replay)&&r.replay.length<=960&&r.replay.length%3===0&&r.replay.every(Number.isSafeInteger)?r.replay:null
    return {value:r.value,medal:r.medal,replay}

@@ -190,11 +190,13 @@ export function poseWalker(model,actor,id,now){
  const breath=sin(t*(1.64+.07*(id%7)))
  const duck=response?.duck||0,guard=response?.guard||0,wet=response?.shelter||0
  const weight=response?.shift||0,cross=response?.cross||0
- const reserve=guard*(1-run),flinch=.132*duck+.058*reserve
+ const bump=actor.contactBody
+ const stagger=bump?.lock>0?(bump.stagger||0)*min(1,bump.lock*3):0
+ const reserve=guard*(1-run),flinch=.132*duck+.058*reserve+.18*stagger
  const sway=(.034-.013*run)*state.support+still*(.023*sin(t*.71)+.008*sin(t*1.13))+weight+.037*cross
  const lean=.037+.053*b+.128*run+.08*state.accel+.102*state.panic-.018*state.talk+(response?.lean||0)
  const yaw=gait*(.122+.095*run)+sin(.91*t)*.042*still+(response?state.gaze*(.18+.17*guard)-.15*cross:0)
- const bank=-.031*state.support-.103*state.turn-.124*cross+.63*weight
+ const bank=-.031*state.support-.103*state.turn-.124*cross+.63*weight+.24*stagger*(bump?.direction||0)
  const hipRoll=.042*state.support+.014*still*breath-.52*weight
  let left=0,right=0
  if(Number.isFinite(actor.foot)){
@@ -236,6 +238,7 @@ export function poseWalker(model,actor,id,now){
     end.y=mix(end.y,hip+.15+.194*swing+.032*state.accel,pump)
     end.z=mix(end.z,shoulderZ-.121-.359*swing,pump)
     end.x-=.099*cross*(1-run)
+    end.x+=side*.22*stagger;end.y+=.29*stagger
     end.y+=.104*abs(cross)*(1-run)
   }
   if(seat){

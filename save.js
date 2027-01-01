@@ -1,3 +1,4 @@
+import {condition} from './lifestyle.js'
 import {driverCard} from './driver-card.js'
 // Save slots concern the local garage and its drivers. Race earnings continue
 // to use the existing shared wallet. No external identifiers are stored here.
@@ -53,7 +54,7 @@ export function newSlot(data={}){
  const stats={tourStop:i(t.tourStop,0,150,0)}
  for(const k of ['earned','spent','rp','claims','meters','peak','drift','drag','jobs','upgrades'])stats[k]=n(t[k],0,1e11,0)
  const city={districts:i(data.city?.districts,0,33554431,0),shifts:i(data.city?.shifts,0,1e8,0),parcels:i(data.city?.parcels,0,1e8,0)}
- return {vehicle,cars,settings,drivers,garages,stats,city,unlocks:{annex:bool(data.unlocks?.annex)||stats.rp>=100,club:bool(data.unlocks?.club)||stats.rp>=250}}
+ return {vehicle,cars,settings,drivers,vitals:drivers.map((d,i)=>condition(data.vitals?.[i])),garages,stats,city,unlocks:{annex:bool(data.unlocks?.annex)||stats.rp>=100,club:bool(data.unlocks?.club)||stats.rp>=250}}
 }
 function validate(data){
  if(!valid(data))throw Error('Missing garage data')
@@ -83,7 +84,10 @@ export function readProfile(){
  return current={version:5,active:0,updatedAt:0,slots:[newSlot(),newSlot(),newSlot()]}
 }
 export function career(){const profile=readProfile();return profile.slots[profile.active]}
-export function commit(){
+let writeEnabled=true
+export function autoSave(on){writeEnabled=on}
+export function commit(force=false){
+ if(!writeEnabled&&force!==true)return false
  const p=readProfile()
  p.updatedAt=Date.now()
  try{
@@ -102,7 +106,7 @@ export function commit(){
 export function writeProfile(data){
  const clean=validate(data)
  current=clean
- return commit()
+ return commit(true)
 }
 export function rewardRP(amount){
  if(!Number.isFinite(amount)||amount<=0)return 0

@@ -58,6 +58,7 @@ export function riverPath(from,to){
      for(const q of rows[hit.id])edge(q.i,hit.id,hit.s,q.s)
    }else{
      for(let id=4;id<roads.length;id++){
+       if(!roads[id].bridge)continue
        const j=rows[id][0]
        edge(j.i,id,0,j.s,cityCost(p,roads[id].points[0]))
      }

@@ -1,6 +1,8 @@
-import {resetChassis} from './tire-forces.js'
+import {gridRival,driveRival} from './street-rival.js'
+import {series,chapters} from './aurora-series.js'
+import {inRiver} from './river-plan.js'
+import {relocate} from './sandbox.js'
 import {respray,crime} from './city-pursuit.js'
-import {clearPose} from './character-state.js'
 const {min,max,abs,hypot,round,atan2,PI}=Math
 // Coordinates are in the metre-based city grid. Each route is an ordered
 // list of gates. A route ends at the last pair, without a lap wrap.
@@ -15,10 +17,10 @@ export const events=[
  {name:'Boardwalk after dark',kind:'Photo',tip:'Stop at the wheel. Use Photo and take a shot.',cash:900,gold:12,path:[396,132,396,28]},
  {name:'Cars & coffee',kind:'Showcase',tip:'Park beside the gathering for 4 seconds.',cash:1050,gold:14,path:[264,264,264,326]},
  {name:'The casing',kind:'Heist setup',tip:'Scout the pickup, collect the take and escape.',cash:4200,gold:65,path:[0,66,0,0]},
- {name:'Skyline study',kind:'Photo',tip:'Frame the north quay from the marked spot.',cash:980,gold:21,path:[-264,-396,0,-396]}
+ {name:'Skyline study',kind:'Photo',tip:'Frame the north quay from the marked spot.',cash:980,gold:21,path:[-264,-396,0,-396]},...series
 ]
 const labels=['','Bronze','Silver','Gold'],store='vesper-events-v1'
-const times=e=>e.kind==='Trial'||e.kind==='Street race'||e.kind==='Coastal patrol'
+const times=e=>e.aurora||e.kind==='Trial'||e.kind==='Street race'||e.kind==='Coastal patrol'
 const higher=e=>e.kind==='Speed trap'||e.kind==='Drift zone'
 const safety=e=>e.kind==='Showcase'||e.kind==='Photo'||e.kind==='Assist'
 function tell(g,t,d=2.2){g.comms=g.alert=t;g.alertTime=d}
@@ -43,9 +45,19 @@ function menuFor(g,a){
  #cityBoard em{display:block;margin-top:6px;font:700 12px Barlow;color:#85f5ef}
  #cityBoard .boardNote{padding:13px 19px;line-height:1.4;font-size:14px;color:#d5e2ef}
  #cityBoard .boardTop button{font:700 15px Barlow}
+ #cityBoard{border:1px solid #77eada5c;background:radial-gradient(ellipse at 96% -10%,#294e5c,transparent 60%),#091321;border-radius:14px;font-family:Barlow,sans-serif}
+ #cityBoard .boardTop{background:#0b1829f7;border-bottom:1px solid #83dfef40}
+ #cityBoard .eventGrid h3{grid-column:1/-1;font:700 14px Barlow;margin:14px 2px 4px;color:#81fbdd;text-transform:uppercase;letter-spacing:.11em}
+ #cityBoard .eventGrid h3 span{display:block;color:#bfcee4;font:500 14px/1.4 Barlow;letter-spacing:0;text-transform:none;margin-top:6px}
+ #cityBoard button{border-radius:6px;background:linear-gradient(110deg,#263b50,#152435);border-left:3px solid #4ecfc7}
+ #cityBoard button:hover,#cityBoard button:focus-visible{background:#2b4e63;box-shadow:inset 0 0 0 1px #76ffec}
+ #cityBoard .boardTop button{background:#213446;border:0}
+ #cityBoard .switch{display:flex;gap:8px;padding:0 18px}
+ #cityBoard .switch button{flex:1;text-align:center;border:1px solid #435b6b;font:700 14px Barlow}
+ #cityBoard .switch button[aria-pressed=true]{background:#9bfbe1;color:#071b23}
  </style>
  <div class="boardTop"><strong>City events</strong><button data-action="close">Close ×</button></div>
- <div class="boardNote"></div><div class="eventGrid"></div>`
+ <div class="boardNote"></div><div class="switch"><button data-action="east">Night runs</button><button data-action="west">Vesper Bay</button></div><div class="eventGrid"></div>`
  document.body.appendChild(panel)
  panel.onkeydown=e=>e.stopPropagation()
  panel.onclose=()=>{g.netMenu=g.garage=false}
@@ -53,25 +65,36 @@ function menuFor(g,a){
   const button=e.target.closest('button')
   if(!button)return
   const act=button.dataset.action
-  if(act==='retry')a.retry()
+  if(act==='east'||act==='west'){show(g,a,act==='east');return}
+  if(act==='recover')a.recover()
+  else if(act==='retry')a.retry()
   else if(act==='cancel')a.cancel()
   else if(act!=='close')a.select(+act,true)
   panel.close()
  }
  return panel
 }
-function show(g,a){
+function show(g,a,east=inRiver(g.x,g.z)){
  const b=a.panel||(a.panel=menuFor(g,a))
- const blocked=g.meet?.active||g.mode==='Heist'&&g.phase===1
- const note=blocked?'Leave your convoy or finish the pursuit before changing activities.':'Choose an event to line up at its start. Follow the cyan ribbon and pass through each gate. Earn medals and set local records.'
- b.querySelector('.boardNote').textContent=note
+ const blocked=g.meet?.active||g.coop?.active||g.place>0||g.mode==='Heist'&&g.phase===1
+ const note=blocked?'Finish your pursuit or leave the online session before changing activities.':'Choose an event to line up at its start. Follow the cyan ribbon and pass through each gate. Earn medals and set local records.'
+ b.querySelector('strong').textContent=east?'Aurora Reach':'City events'
+ b.querySelector('[data-action=east]').setAttribute('aria-pressed',String(east))
+ b.querySelector('[data-action=west]').setAttribute('aria-pressed',String(!east))
+ const wins=a.records.slice(11,36).filter(r=>r?.medal).length
+ b.querySelector('.boardNote').textContent=east&&!blocked?wins+' / 25 cleared   ·   '+(wins===25?'All stations live. Chase gold on every route.':'Clean run +$750. Each chapter unlocks $5,000 and 5% faster solo boost refill in Aurora. Backspace retries a gate.'):note
  let h=''
+ if(a.active&&a.event.aurora&&!blocked)h+='<button data-action="recover"><small>Restart here</small><b>Last checkpoint</b><span>Resume at the previous gate.</span></button>'
  if(a.failed&&!blocked)h+='<button data-action="retry"><small>Retry checkpoint</small><b>'+events[a.failed-1].name+'</b><span>Resume from your last gate.</span></button>'
  if(a.active&&!blocked)h+='<button data-action="cancel"><small>Current event</small><b>Cancel route</b><span>Return to cruising.</span></button>'
- for(let i=0;i<events.length;i++){
+ for(let i=east?11:0;i<(east?events.length:11);i++){
    const e=events[i],pb=a.records[i],wait=Math.ceil(a.cool[i])
+   if(east&&(i-11)%5===0){
+     const [title,story]=chapters[e.chapter],done=a.records.slice(i,i+5).filter(r=>r?.medal).length
+     h+='<h3>0'+(1+e.chapter)+' &nbsp; / &nbsp; '+title+' &nbsp; · &nbsp; '+done+'/5<span>'+story+'</span></h3>'
+   }
    const best=pb&&Number.isFinite(pb.value)?labels[pb.medal|0]+' · '+pb.value.toFixed(higher(e)?0:2)+(higher(e)?i===4?' km/h':' pts':' s'):'No record yet'
-   h+='<button data-action="'+i+'" '+(blocked||wait>0?'disabled':'')+'><small>'+e.kind+' &nbsp; / &nbsp; $'+e.cash+'</small><b>'+e.name+'</b><span>'+e.tip+'</span><em>'+(wait>0?'Returns in '+wait+' s':best)+'</em></button>'
+   h+='<button data-action="'+i+'" '+(blocked||wait>0?'disabled':'')+'><small>'+(east?e.district+' · ':'')+e.kind+' &nbsp; / &nbsp; $'+e.cash+'</small><b>'+e.name+'</b><span>'+(east?e.km+' km · Gold '+e.gold+' s<br>':'')+e.tip+'</span><em>'+(wait>0?'Returns in '+wait+' s':best)+'</em></button>'
  }
  b.querySelector('.eventGrid').innerHTML=h
  g.netMenu=g.garage=true
@@ -86,10 +109,17 @@ function goal(g,a){
 function lineUp(g,e,k){
  const p=e.path,i=k*2
  const x=p[i],z=p[i+1],a=atan2(p[i+2]-x,z-p[i+3])
- g.airborne=false;g.verticalV=g.roadPitch=g.roadBank=0;resetChassis(g)
- clearPose(g);g.x=x;g.z=z;g.a=a;g.walking=false;g.exit=0;g.gear=1
- g.speed=g.v=g.turn=g.slide=g.brake=g.throttle=g.hit=g.timer=g.score=0
- g.boosting=false
+ if(e.aurora){
+   const p=e.gates[k]
+   g.pin=null;g.pinLabel=''
+   g.atlas?.route?.(null)
+   relocate(g,p.x+3.2*Math.cos(p.a),p.z+3.2*Math.sin(p.a),p.a,true,true)
+   g.boost=1
+   return
+ }
+ // Restore elevation and invalidate the old suspension and traffic samples
+ // when arriving from an elevated Aurora Reach road.
+ relocate(g,x,z,a,true,true)
 }
 function stamp(a,value){
  const e=a.event,ratio=higher(e)?value/e.gold:e.gold/max(.01,value)
@@ -103,40 +133,32 @@ function stamp(a,value){
  return labels[medal]
 }
 function record(g,a){
- if(a.samples<320&&a.elapsed>=a.samples*.35){
+ if(a.samples<320&&a.elapsed>=a.samples*(a.event.interval||.35)){
    const i=a.samples++*3
    a.trace[i]=round(g.x*10);a.trace[i+1]=round(g.z*10);a.trace[i+2]=round(g.a*1000)
  }
  const ghost=a.records[a.id]?.replay
  if(!ghost||!Array.isArray(ghost))return
- const t=a.elapsed/.35,k=Math.floor(t),i=k*3,r=t-k
+ const t=a.elapsed/(a.event.interval||.35),k=Math.floor(t),i=k*3,r=t-k
  if(i+5>=ghost.length){a.ghost.visible=false;return}
  const c=a.ghost
  c.x=(ghost[i]*(1-r)+ghost[i+3]*r)*.1
  c.z=(ghost[i+1]*(1-r)+ghost[i+4]*r)*.1
  c.a=ghost[i+2]*.001;c.visible=Number.isFinite(c.x+c.z+c.a)
 }
-function raceRival(a){
- const p=a.event.path,c=a.rival,t=min(1,a.elapsed/(a.event.gold*1.37))
- let target=t*a.length
- for(let i=0;i<p.length-2;i+=2){
-  const dx=p[i+2]-p[i],dz=p[i+3]-p[i+1],len=hypot(dx,dz)
-  if(target<=len||i===p.length-4){
-   const u=target/max(len,1)
-   c.a=atan2(dx,-dz)
-   c.x=p[i]+dx*u-2.9*dz/max(len,1);c.z=p[i+1]+dz*u+2.9*dx/max(len,1);c.visible=true
-   return
-  }
-  target-=len
- }
-}
 function vehicle(){return {x:0,z:0,a:0,visible:false}}
 export function createDirector(g,prep){
  const a=g.activity={active:false,id:-1,selected:-1,gate:0,elapsed:0,quiet:false,samples:0,failed:0,lastGate:0,
-   heisting:false,scoutTime:0,waiting:false,lastTime:0,trace:new Int16Array(960),cool:new Float32Array(events.length),
+   heisting:false,scoutTime:0,waiting:false,lastTime:0,trace:new Int32Array(960),cool:new Float32Array(events.length),
    event:null,points:0,hold:0,pb:false,records:[],panel:null,rival:vehicle(),ghost:vehicle(),nearest:-1,
    hint:'',length:0,photoTaken:false,near:0}
  try{const stored=JSON.parse(localStorage.getItem(store));if(Array.isArray(stored))a.records=stored}catch{}
+ function rank(){
+   let total=0
+   for(let k=11;k<36;k+=5)if(a.records.slice(k,k+5).filter(r=>r?.medal).length===5)total++
+   a.stations=total
+ }
+ rank()
  function cancel(){
    a.active=a.quiet=a.heisting=a.failed=a.photoTaken=false
    a.rival.visible=a.ghost.visible=false;a.near=0;a.nearest=-1
@@ -145,7 +167,7 @@ export function createDirector(g,prep){
    if(!a.active)return
    const id=a.id
    cancel();a.failed=id+1
-   tell(g,reason+'   /   RETRY IN CITY EVENTS',3.8)
+   tell(g,reason+(a.event.aurora?'   /   BACKSPACE TO RETRY':'   /   RETRY IN CITY EVENTS'),3.8)
  }
  function select(i,warp=false){
    if(!events[i]||g.meet?.active||g.mode==='Heist'&&g.phase===1||a.cool[i]>0)return false
@@ -154,28 +176,41 @@ export function createDirector(g,prep){
    g.mode='Cruise';g.phase=0;g.timer=g.score=0
    a.id=a.selected=i;a.event=events[i];a.active=true;a.quiet=safety(a.event)
    a.hint=a.event.tip;a.gate=a.elapsed=a.points=a.hold=a.samples=a.lastTime=a.lastGate=a.length=0
+   a.missed=false;a.clean=true;a.splitTime=0;a.adjust=a.lastAdjust=a.perfect=0;a.lastImpact=g.impact?.time
    a.waiting=!!warp&&i!==5
    const p=a.event.path
    for(let j=0;j<p.length-2;j+=2)a.length+=hypot(p[j+2]-p[j],p[j+3]-p[j+1])
    if(warp)lineUp(g,a.event,0)
+   if(warp&&a.event.kind==='Street race')gridRival(a)
    goal(g,a);g.comms=a.event.tip
    return true
  }
  function retry(){
    if(!a.failed)return
-   const gate=a.lastGate,elapsed=a.lastTime,samples=a.samples
+   const gate=a.lastGate,elapsed=a.lastTime,samples=a.samples,adj=a.lastAdjust
    if(!select(a.failed-1,true))return
+   a.clean=false
    if(gate>0&&times(a.event)){
-    lineUp(g,a.event,gate);a.gate=gate+1;a.elapsed=elapsed;a.lastGate=gate;a.lastTime=elapsed
-    a.samples=min(samples,Math.ceil(elapsed/.35));a.waiting=true;goal(g,a)
+    lineUp(g,a.event,gate);a.gate=gate+1;a.elapsed=elapsed;a.lastGate=gate;a.lastTime=elapsed;a.adjust=a.lastAdjust=adj
+    a.samples=min(samples,Math.ceil(elapsed/(a.event.interval||.35)));a.waiting=true;goal(g,a)
+    if(a.event.kind==='Street race')gridRival(a)
    }
  }
+ function recover(){
+   if(!a.event?.aurora||!a.active&&!a.failed||g.place>0||g.meet?.active||g.coop?.active||g.room||g.walking)return
+   a.failed=a.id+1;retry()
+   tell(g,'CHECKPOINT   /   ACCELERATE',1.4)
+ }
  function finish(value){
+   const start=11+a.event.chapter*5
+   const chapter=a.event.aurora&&!a.records[a.id]&&a.records.slice(start,start+5).filter(r=>r?.medal).length===4
    const medal=stamp(a,value)
-   const payout=round(a.event.cash*(medal==='Gold'?1.4:medal==='Silver'?1.15:1))
-   a.cool[a.id]=a.id<3?4:35
+   rank()
+   const clean=a.event.aurora&&a.clean
+   const payout=(chapter?5000:0)+(clean?750:0)+round(a.event.cash*(medal==='Gold'?1.4:medal==='Silver'?1.15:1))
+   a.cool[a.id]=a.id<3||a.event.aurora?4:35
    cancel();g.notify?.('payday',payout)
-   tell(g,medal.toUpperCase()+(a.pb?'   /   NEW BEST':'')+'   +$'+payout,3.9)
+   tell(g,(chapter?'STATION LIVE   /   ':clean?'CLEAN +750   /   ':'')+medal.toUpperCase()+(a.pb?'   /   NEW BEST':'')+'   +$'+payout,3.9)
  }
  function photo(){
    if(a.active&&a.event.kind==='Photo'&&a.gate>0&&hypot(g.goalX-g.x,g.goalZ-g.z)<22&&g.v<3)a.photoTaken=true
@@ -194,7 +229,7 @@ export function createDirector(g,prep){
      let close=-1
      for(let i=0;i<events.length;i++){
        const e=events[i]
-       if(a.cool[i]>0||(g.x-e.path[0])**2+(g.z-e.path[1])**2>14*14)continue
+       if(e.aurora||a.cool[i]>0||(g.x-e.path[0])**2+(g.z-e.path[1])**2>14*14)continue
        close=i;break
      }
      if(close!==a.nearest){a.nearest=close;a.near=0}
@@ -206,18 +241,50 @@ export function createDirector(g,prep){
    }
    const e=a.event
    g.remain=hypot(g.goalX-g.x,g.goalZ-g.z)
-   if(a.waiting){if(g.v<.8)return;a.waiting=false}
+   if(a.waiting){
+     if(g.v<.8&&!g.throttle)return
+     a.waiting=false
+     if(e.aurora&&a.gate===0){a.gate=1;goal(g,a);g.notify?.('go');return}
+   }
    if(a.gate===0){
      if(g.remain>17||g.walking)return
+     if(e.kind==='Street race'&&!a.rival.visible)gridRival(a)
      a.gate=1;goal(g,a);g.notify?.('go');a.scoutTime=g.time;return
    }
    a.elapsed+=dt
    if(times(e)){
     record(g,a)
-    if(a.id===2)raceRival(a)
-    if(a.elapsed>e.gold*(a.id===2?1.37:2.35)){fail(a.id===2?'RIVAL WON':'TIME UP');return}
-    if(g.remain<16&&!g.walking){
-      if(a.gate*2+2>=e.path.length){finish(a.elapsed);return}
+    const race=e.kind==='Street race'
+    if(race)driveRival(a,dt,g.wetness??g.rain??0)
+    if(e.aurora){
+      const gate=e.gates[a.gate]
+      a.missed=(g.x-gate.x)*Math.sin(gate.a)-(g.z-gate.z)*Math.cos(gate.a)>11&&g.remain>13||g.remain>160
+      if(g.impact?.deltaV>3&&g.impact.time!==a.lastImpact){
+        a.clean=false
+        if(e.kind==='Glass courier'){
+        a.adjust+=3;tell(g,'GLASS DAMAGED   /   +3 s',1.2)}
+        a.lastImpact=g.impact.time
+      }
+      if(e.kind==='Drift sprint'&&!g.walking&&!g.airborne&&!g.hit&&g.v>12&&abs(g.slipAngle)>.14)
+        a.adjust=max(-e.gold*.15,a.adjust-dt*.55)
+    }
+    if(race&&a.rival.finished){fail('RIVAL WON');return}
+    if(a.elapsed+a.adjust>e.gold*2.35){fail('TIME UP');return}
+    const cut=e.gates?.[a.gate]?.cut,short=cut&&hypot(cut.x-g.x,cut.z-g.z)<6
+    if((short||g.remain<(e.aurora?e.gates[a.gate].width*.5+3:16))&&!g.walking){
+      if(short){
+        g.boost=min(1,g.boost+.25);tell(g,'SHORTCUT   /   +25% BOOST',1.2)
+      }else if(e.kind==='Charge run'){
+        const p=e.gates[a.gate]
+        if(abs((g.x-p.x)*Math.cos(p.a)+(g.z-p.z)*Math.sin(p.a))<4){
+          g.boost=min(1,g.boost+.32);a.perfect++;tell(g,'BOOST   /   +32%',.7)
+        }
+      }
+      if(e.aurora){
+        a.missed=false;a.split=a.elapsed+a.adjust-e.gates[a.gate].split;a.splitTime=a.elapsed+2.4
+      }
+      a.lastAdjust=a.adjust
+      if(a.gate*2+2>=e.path.length){finish(max(.01,a.elapsed+a.adjust));return}
       a.lastGate=a.gate++;a.lastTime=a.elapsed;goal(g,a);g.notify?.('lap')
     }
    }else if(a.id===4){
@@ -250,7 +317,7 @@ export function createDirector(g,prep){
  function dispose(){
    if(a.panel){a.panel.onclose=a.panel.onclick=a.panel.onkeydown=null;a.panel.remove();a.panel=null}
  }
- Object.assign(a,{step,cancel,select,retry,fail,photo,heist,dispose,respray:()=>respray(g),menu:()=>show(g,a)})
+ Object.assign(a,{step,recover,cancel,select,retry,fail,photo,heist,dispose,respray:()=>respray(g),menu:east=>show(g,a,east)})
  g.gpsNext=cycle
 }
 export function cityMap(c,s,g){
@@ -258,12 +325,15 @@ export function cityMap(c,s,g){
  if(g.mode!=='Cruise'||g.meet?.active)return
  if(a.active){
   c.beginPath();c.moveTo(g.x,g.z)
-  if(abs(g.x-round(g.x/132)*132)<abs(g.z-round(g.z/132)*132)){
+  if(a.event.aurora){for(let j=a.gate*2;j<a.event.path.length;j+=2)c.lineTo(a.event.path[j],a.event.path[j+1])}
+  else if(abs(g.x-round(g.x/132)*132)<abs(g.z-round(g.z/132)*132)){
    c.lineTo(round(g.x/132)*132,round(g.goalZ/132)*132);c.lineTo(g.goalX,round(g.goalZ/132)*132)
   }else{
    c.lineTo(round(g.goalX/132)*132,round(g.z/132)*132);c.lineTo(round(g.goalX/132)*132,g.goalZ)
   }
-  c.lineTo(g.goalX,g.goalZ);c.strokeStyle='#5bfcff';c.lineWidth=2.8/s;c.stroke()
+  if(!a.event.aurora)c.lineTo(g.goalX,g.goalZ);c.strokeStyle='#5bfcff';c.lineWidth=2.8/s;c.stroke()
+  const cut=a.event.gates?.[a.gate]?.cut
+  if(cut){c.fillStyle='#ffcb4b';c.beginPath();c.arc(cut.x,cut.z,3.5/s,0,2*PI);c.fill()}
   c.fillStyle='#fff';c.beginPath();c.arc(g.goalX,g.goalZ,5/s,0,2*PI);c.fill()
  }else{
   for(let i=0;i<events.length;i++){
@@ -279,19 +349,31 @@ export function cityHud(c,W,H,g,touch){
  const ambient=a.nearest>=0&&!a.active&&g.mode==='Cruise'&&!g.meet?.active
  if(g.garage||g.photo||!a.active&&!ambient&&!stars)return
  c.save()
+ const distance=n=>g.preferences?.units==='imperial'?round(n*3.28084)+' ft':round(n)+' m'
  const small=W<530,w=min(W-28,small?276:324)
- const x=small?(W-w)*.5:14,top=small?84:H<470?70:105
+ const x=small?(W-w)*.5:W<700?14:26,top=small?84:H<470?78:W<700?84:118
  c.font='700 15px "Barlow Condensed",Arial';c.textAlign='left'
  let y=top
  if(a.active||ambient){
   const e=ambient?events[a.nearest]:a.event
   c.fillStyle='#030b18eb';c.fillRect(x,y,w,53);c.fillStyle='#60e9fa';c.fillRect(x,y,3,53)
-  const time=a.elapsed.toFixed(1)+' s'
+  const time=(a.elapsed+a.adjust).toFixed(1)+' s'+(e.aurora?' / '+e.gold+' s':'')
   const stat=ambient?'':a.waiting?'Accelerate':a.gate===0?'Start':a.id===5?round(a.points)+' pts · '+round(35-a.elapsed)+' s':a.hold>0?'Hold '+a.hold.toFixed(1)+' s':time
   c.fillText(e.name.toUpperCase()+'   /   '+(ambient?'Stop to join':stat),x+10,y+19,w-20)
   c.font='600 13px Barlow,Arial';c.fillStyle='#fff'
   const hint=ambient?e.tip:a.waiting?e.tip:a.gate===0?'Drive to the start':times(e)?'Gate '+min(a.gate,e.path.length/2-1)+' of '+(e.path.length/2-1):e.tip
-  c.fillText(hint+(ambient?'':'  ·  '+round(g.remain)+' m'),x+10,y+40,w-20);y+=56
+  if(e.aurora&&!ambient&&!a.waiting){
+    const gate=e.gates[a.gate],next=e.gates[a.gate+1],turn=gate.turn||next?.turn
+    const sign=a.split>0?'+':''
+    const split=a.elapsed<a.splitTime?sign+a.split.toFixed(1)+' s vs gold':''
+    const info=a.missed?'MISSED GATE   /   BACKSPACE TO RESET':turn?turn+' IN '+distance(g.remain+(gate.turn?0:next.s-gate.s))+((gate.turn?gate:next)?.cut?'  ·  GOLD CUT':''):split
+    if(info){
+      c.fillStyle='#031021ed';c.fillRect(x,y+53,w,24)
+      c.fillStyle=a.missed||turn?'#ffc48b':a.split>0?'#ffb088':'#6effd1'
+      c.fillText(info,x+10,y+69,w-20)
+    }
+  }
+  c.fillStyle="#fff";c.fillText(hint+(e.aurora&&!ambient&&!a.waiting&&a.adjust?'  ·  '+(a.adjust>0?'+':'')+a.adjust.toFixed(1)+' s':'')+(ambient?'':'  ·  '+distance(g.remain)),x+10,y+40,w-20);y+=e.aurora?80:56
  }
  if(stars){
   c.fillStyle='#120f1bed';c.fillRect(x,y,w,35)

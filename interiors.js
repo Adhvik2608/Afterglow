@@ -503,6 +503,7 @@ export function interiors(g){
    cam.lookAt(rx+sx*reach+cz*lateral*.5,(shoulder?1.43:wide?1.18:1.36)+tilt*reach,rz-cz*reach+sx*lateral*.5)
    if(arm<.3){contact.visible=player.mesh.visible=false;return}
    const d=g.drivers[g.driver]
+   player.lifestyle(g.career?.vitals?.[g.driver])
    player.style(d.haircut??g.driver,d.style||0,g.driver)
    player.show(rx,0,rz,yaw,d.build,d.hat,fabric[d.outfit],d.skin??(g.driver?0x986147:0xc98b66),d.hair??(g.driver?0x311c1e:0x18121a),.45)
    guest.x=rx;guest.z=rz;guest.speed=abs(slide)>.015?hypot(slide,speed):speed;guest.angle=yaw;guest.slim=d.build

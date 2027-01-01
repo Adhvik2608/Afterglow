@@ -1,3 +1,4 @@
+import {routine,trainingPanel} from './lifestyle.js'
 import {clearPose} from './character-state.js'
 import {selectPeriod} from './climate.js'
 import {driverCard,downloadDriver} from './driver-card.js'
@@ -20,6 +21,8 @@ const style=`
 #hubOpen button,#hubGears button{height:40px;min-width:40px;border:1px solid #a4bac850;background:#07111cdb;font:italic 700 16px var(--display);padding:0 12px;text-transform:uppercase}
 #hubOpen button:first-child{background:#ff5825;border-color:#ff6939}
 #hubOpen button:first-child:hover{color:#fff}
+#hubOpen button[data-key=night]{background:#8af4de;color:#0b2131;border-color:#c8fff6}
+@media(max-width:400px),(min-width:646px) and (max-width:889px) and (orientation:landscape){#hubOpen button[data-key=night]{display:none}}
 #hubGears{display:flex;position:absolute;right:3%;bottom:24%;gap:4px}
 #hubGarage{position:absolute;inset:0;pointer-events:auto;background:linear-gradient(90deg,#070b13f5 0%,#04080dc7 var(--panel),transparent 68%),linear-gradient(0deg,#05080ee6 0,transparent 25%,transparent 72%,#060a129e 100%)}
 #hubGarage aside{width:var(--panel);height:100%;display:flex;flex-direction:column;background:linear-gradient(145deg,#141d29ec,#060b12ef 85%);border-right:1px solid #b7d8f72b}
@@ -142,10 +145,11 @@ function paints(list,value,key){
 function options(list,id){
  return list.map((v,i)=>'<option value="'+i+'"'+(i===id?' selected':'')+'>'+v+'</option>').join('')
 }
+import {physical} from './settings-schema.js'
 export function garage(g,initial){
  const hub=document.createElement('div');hub.id='bayHub'
  const veil=document.getElementById('veil')
- hub.innerHTML='<style>'+style+'</style><div id="hubOpen"><button data-key="atlas">Map · T</button><button data-key="garage">Garage · G</button><button data-key="KeyF">Exit · F</button><button data-key="KeyV">V</button></div><div id="hubGears" hidden><button data-key="KeyQ">−</button><button data-key="KeyB">Clutch</button><button data-key="KeyE">+</button></div><section id="hubGarage" hidden role="dialog" aria-label="Garage"><aside><header><small>Vesper Bay &nbsp; / &nbsp; Free roam</small><h2>The garage</h2></header><div class="hubWallet"></div><nav></nav><article></article><div class="hubFoot"><button id="hubDrive" data-key="close">Drive now</button></div></aside><div id="hubCaption"></div><div id="hubBlip" role="status" hidden></div><button id="hubBack" data-key="close">Close ×</button></section>'
+ hub.innerHTML='<style>'+style+'</style><div id="hubOpen"><button data-key="atlas">Map · T</button><button data-key="garage">Garage · G</button><button data-key="KeyF">Exit · F</button><button data-key="KeyV">V</button><button data-key="night" aria-label="Night runs" hidden>Runs · J</button></div><div id="hubGears" hidden><button data-key="KeyQ">−</button><button data-key="KeyB">Clutch</button><button data-key="KeyE">+</button></div><section id="hubGarage" hidden role="dialog" aria-label="Garage"><aside><header><small>Vesper Bay &nbsp; / &nbsp; Free roam</small><h2>The garage</h2></header><div class="hubWallet"></div><nav></nav><article></article><div class="hubFoot"><button id="hubDrive" data-key="close">Drive now</button></div></aside><div id="hubCaption"></div><div id="hubBlip" role="status" hidden></div><button id="hubBack" data-key="close">Close ×</button></section>'
  document.body.append(hub)
  const el=id=>hub.querySelector(id),menu=el('#hubGarage'),open=el('#hubOpen'),body=el('article'),gears=el('#hubGears')
  const box=el('aside')
@@ -183,8 +187,8 @@ export function garage(g,initial){
   el('#hubCaption').innerHTML=g.previewDriver?'<div><small>Vesper Racing &nbsp; / &nbsp; Driver 0'+(g.driver+1)+'</small><h3>'+d.name+'</h3><p>V &nbsp; · &nbsp; Switch driver on the street</p></div><div class="portraitTools"><button data-key="portrait">'+(g.portraitShot?'Full body':'Portrait')+'</button><button data-key="angle">Rotate</button></div>':'<div><small>'+v.category+' &nbsp; / &nbsp; '+v.designation+'</small><h3>'+v.name+'</h3><p>Model '+String(v.id+1).padStart(2,'0')+' &nbsp; / &nbsp; '+roster.length+' &nbsp; · &nbsp; Original tribute</p></div><button data-key="angle">Rotate</button>'
   el('#hubDrive').innerHTML=(g.walking?'Continue on foot':g.mode==='Heist'?'Run heist':'Drive now')+''
   if(tab===0)body.innerHTML='<label for="garageCar">Collection <span>'+(v.id+1)+' / '+roster.length+'</span></label><div class="hubRow"><button class="hubArrow" aria-label="Previous car" data-key="prev">‹</button><select id="garageCar">'+options(roster.map(c=>(g.career.cars[c.id].favourite?'★ ':'')+c.name+' · '+c.category),v.id)+'</select><button class="hubArrow" aria-label="Next car" data-key="next">›</button><button class="star" data-key="star" aria-label="Favorite car" aria-pressed="'+m.favourite+'">'+(m.favourite?'★':'☆')+'</button></div><div class="hubData"><b>'+v.mass+'<small>kg</small></b><b>'+Math.round(v.torque[5]*powerFactor(g))+'<small>Nm</small></b><b>'+v.redline+'<small>RPM</small></b><b>'+v.gears.length+'<small>Gears</small></b></div><label>Paint</label>'+paints([v.paint,...colors],g.paint,'paint')+'<div class="hubPaint"><label for="hubPaint">Custom paint</label><output id="paintHex">'+hex(g.paint).toUpperCase()+'</output><input type="color" id="hubPaint" value="'+hex(g.paint)+'"></div><label>Finish</label>'+boxes('finish',finishes,m.finish)+'<label>Decal</label>'+boxes('decal',g.career.unlocks.club?[...graphics,'Club']:graphics,m.decal)+'<label>Setup</label>'+boxes('tune',presets,presets.indexOf(g.tune))+'<label>Transmission</label>'+boxes('gearbox',trans,trans.indexOf(g.gearbox))+(g.gearbox==='Auto'?'':'<p>Q downshift · E upshift'+(g.gearbox==='Clutch'?' · Hold B for clutch':'')+'</p>')+'<label>Assists</label><div class="hubChips">'+['absOn','tcs','stm'].map((k,i)=>'<button data-key="'+k+'" aria-pressed="'+g[k]+'">'+['ABS','TCS','STM'][i]+'</button>').join('')+'</div>'
-  else if(tab===1)body.innerHTML='<label>Activity</label>'+boxes('mode',modes,modes.indexOf(g.mode))+'<p>'+tips[g.mode]+'</p><button class="hubLink" data-key="atlas">World map &amp; travel</button><button class="hubLink" data-key="online">Online free roam</button><button class="hubLink" data-key="coop">Co-op heist</button><button class="hubLink" data-key="events">City events</button>'+(g.mode==='Heist'?'<p>Police are active during getaway jobs.</p>':'<label>Police heat</label>'+boxes('heat',['Off','On'],+g.heat))+' '+(g.mode==='Drag'?'<button class="hubLink" data-key="reset">Reset drag strip</button>':'<label for="garagePlace">Fast travel</label><select id="garagePlace">'+options(places,g.location)+'</select>')+'<label for="garageClock">Atmosphere</label><select id="garageClock">'+options(periods,periods.indexOf(g.clock))+'</select><label for="garageTraffic">Traffic &amp; walkers <span id="roadPct">'+g.density+'%</span></label><input type="range" min="0" max="100" id="garageTraffic" value="'+g.density+'">'
-  else if(tab===2)body.innerHTML='<label>Driver slot</label>'+boxes('driver',['01 · '+g.drivers[0].name,'02 · '+g.drivers[1].name],g.driver)+'<label>Build</label>'+boxes('build',['Broad','Lean'],d.build)+'<label>Hair</label>'+boxes('haircut',['Sweep','Pony','Curls','Bob'],d.haircut??g.driver)+'<label>Wardrobe</label>'+boxes('style',['Race','Linen','Bomber'],d.style||0)+'<label>Fabric</label>'+paints(fabric,d.outfit,'outfit')+'<label>Accessory</label>'+boxes('hat',['None','Cap'],+d.hat)+'<label>Driving telemetry</label>'+boxes('telemetry',['Off','On'],+g.telemetry)+'<label>Driver card <span>JSON · Vesper 1</span></label><div class="hubChips"><button data-key="loadRig">Import driver</button><button data-key="saveRig">Export driver</button></div><input id="driverFile" type="file" accept="application/json,.json" hidden><p>V swaps drivers instantly. Stop, then press F to step out. Double-tap F at 29 km/h or more to bail out. Walk with WASD and hold Shift to run. Return to the car and press F to get back in.</p>'
+  else if(tab===1)body.innerHTML='<label>Activity</label>'+boxes('mode',modes,modes.indexOf(g.mode))+'<p>'+tips[g.mode]+'</p><button class="hubLink" data-key="atlas">World map &amp; travel</button><button class="hubLink" data-key="online">Online free roam</button><button class="hubLink" data-key="coop">Co-op heist</button><button class="hubLink" data-key="events">Night runs &amp; city events</button>'+(g.mode==='Heist'?'<p>Police are active during getaway jobs.</p>':'<label>Police heat</label>'+boxes('heat',['Off','On'],+g.heat))+' '+(g.mode==='Drag'?'<button class="hubLink" data-key="reset">Reset drag strip</button>':'<label for="garagePlace">Fast travel</label><select id="garagePlace">'+options(places,g.location)+'</select>')+'<label for="garageClock">Atmosphere</label><select id="garageClock">'+options(periods,periods.indexOf(g.clock))+'</select><label for="garageTraffic">Traffic &amp; walkers <span id="roadPct">'+g.density+'%</span></label><input type="range" min="0" max="100" id="garageTraffic" value="'+g.density+'">'
+  else if(tab===2)body.innerHTML='<label>Driver slot</label>'+boxes('driver',['01 · '+g.drivers[0].name,'02 · '+g.drivers[1].name],g.driver)+'<label>Build</label>'+boxes('build',['Broad','Lean'],d.build)+'<label>Hair</label>'+boxes('haircut',['Sweep','Pony','Curls','Bob'],d.haircut??g.driver)+'<label>Wardrobe</label>'+boxes('style',['Race','Linen','Bomber'],d.style||0)+'<label>Fabric</label>'+paints(fabric,d.outfit,'outfit')+'<label>Accessory</label>'+boxes('hat',['None','Cap'],+d.hat)+trainingPanel(g)+'<label>Driving telemetry</label>'+boxes('telemetry',['Off','On'],+g.telemetry)+'<label>Driver card <span>JSON · Vesper 1</span></label><div class="hubChips"><button data-key="loadRig">Import driver</button><button data-key="saveRig">Export driver</button></div><input id="driverFile" type="file" accept="application/json,.json" hidden><p>V swaps drivers instantly. Stop, then press F to step out. Double-tap F at 29 km/h or more to bail out. Walk with WASD and hold Shift to run. Return to the car and press F to get back in.</p>'
   else if(tab===3)body.innerHTML=shopPanel(g,boxes)
   else if(tab===4)body.innerHTML=statsPanel(g,slot,boxes)
   else body.innerHTML=garagePanel(g,bay,boxes)
@@ -205,13 +209,21 @@ export function garage(g,initial){
   else save()
   sync()
  }
- let lastWalk=-1
+ let lastWalk=-1,lastKeys
  function sync(){
    if(g.garage){
     g.previewWidth=box.clientWidth/window.innerWidth
     g.portrait=box.clientHeight<window.innerHeight*.87
    }
-   if(lastWalk!==g.walking){lastWalk=g.walking;open.children[2].textContent=g.walking?'Enter · F':'Exit · F'}
+   if(lastWalk!==g.walking||lastKeys!==g.preferences?.bindings){
+     lastWalk=g.walking;lastKeys=g.preferences?.bindings
+     const key=k=>physical(lastKeys,k)
+     const labels=['Map · '+key('KeyT'),'Garage · '+key('KeyG'),(g.walking?'Enter':'Exit')+' · '+key('KeyF'),key('KeyV'),'Runs · '+key('KeyJ')]
+     for(let i=0;i<labels.length;i++)open.children[i].textContent=labels[i]
+     for(const [action,k] of [['driver','Tab'],['action','KeyZ']]){
+       const b=open.querySelector('[data-context="'+action+'"]');if(b)b.textContent=(k==='Tab'?'':'Actions · ')+key(k)
+     }
+   }
    gears.hidden=g.garage||g.walking||g.gearbox==='Auto'||!matchMedia('(pointer:coarse)').matches
    gears.children[1].hidden=g.gearbox!=='Clutch'
  }
@@ -255,6 +267,7 @@ export function garage(g,initial){
      blip('Leave the online session first');return
    }
    switch(k){
+    case 'night':g.activity?.menu(true);return
     case 'events':show(false);g.activity?.menu();return
     case 'heat':g.heat=!!n;note='Police heat '+(n?'enabled':'disabled');break
     case 'star':m.favourite=!m.favourite;note=m.favourite?'Added to favorites':'Removed from favorites';break
@@ -309,6 +322,7 @@ export function garage(g,initial){
     case 'reset':missionMode(g,'Drag');g.heat=p.settings.heat;break
     case 'loadRig':el('#driverFile').click();return
     case 'saveRig':downloadDriver(d,g.driver);return
+    case 'workout':case 'rest':routine(g,k);note=k==='rest'?'Rested':'Training complete';break
     case 'driver':g.driver=n;break
     case 'hat':d.hat=!!n;break
     case 'haircut':d.haircut=n;d.hat=false;break
@@ -336,7 +350,7 @@ export function garage(g,initial){
     el('#num-'+key).textContent=e.target.value+e.target.dataset.unit
     if(key==='ratio')updateGraph(g,el('#dyno'))
    }
-   if(e.target.id==='garageTraffic'){g.density=+e.target.value;el('#roadPct').textContent=g.density+'%'}
+   if(e.target.id==='garageTraffic'){g.density=+e.target.value;if(g.preferences){g.preferences.population=g.density;g.persistPhone?.()}el('#roadPct').textContent=g.density+'%'}
  }
  hub.onchange=async e=>{
    const id=e.target.id,n=+e.target.value

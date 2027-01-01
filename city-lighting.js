@@ -48,7 +48,8 @@ export function cityLighting(scene,renderer,post){
      valid=false;return
    }
    const wet=g.wetness??g.rain
-   const sunny=g.solar.y>.027&&g.cloud<.79&&wet<.16
+   const prefs=q.options||{}
+   const sunny=prefs.shadows!==0&&g.solar.y>(prefs.longShadows?.006:.027)&&g.cloud<.79&&wet<.16
    if(!sunny&&(!q.mirror||wet<.16)){valid=false;return}
    mainInstances=mirrorInstances=shadowInstances=0
    scene.traverseVisible(account)
@@ -56,6 +57,12 @@ export function cityLighting(scene,renderer,post){
    if((sunny?shadowInstances:mirrorInstances)>free){valid=false;return}
    if(sunny){
      valid=false
+     const size=prefs.hiShadows&&!q.phone?1536:prefs.shadows===1?512:768
+     const reach=58+(prefs.shadowRange||0)*.39+(prefs.longShadows?12:0)
+     if(size!==shadow.width||sun.right!==reach){
+       shadow.setSize(size,size);sun.left=sun.bottom=-reach;sun.top=sun.right=reach
+       sun.updateProjectionMatrix();lastDay=-10
+     }
      camera.getWorldDirection(point)
      point.multiplyScalar(19).add(pos)
      if(point.distanceToSquared(center)>15*15||Math.abs(lastDay-g.day)>.08||sunDir.dot(g.solar)<.99936){
@@ -76,7 +83,7 @@ export function cityLighting(scene,renderer,post){
      return
    }
    const reach=inRiver(g.x,g.z)&&nearRiverRoad(g.x,g.z)
-   if(!q.mirror||wet<.16||pos.y<.22||pos.y>32||(!reach&&Math.max(Math.abs(pos.x),Math.abs(pos.z))>6630)||reach&&reach.edge>3){
+   if(!q.mirror||wet<.16||pos.y<.22||pos.y-(reach?.y||0)>32||(!reach&&Math.max(Math.abs(pos.x),Math.abs(pos.z))>6630)||reach&&reach.edge>3){
      valid=false;return
    }
    const plane=reach?reach.y:roadHeight(pos.x,pos.z)

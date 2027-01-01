@@ -1,3 +1,4 @@
+import {reachDistricts,reachIndex} from './river-plan.js'
 import {climates,weatherName,clockHour,setClimate} from './climate.js'
 import {deliverCar,serviceZones} from './vehicle-service.js'
 import {roster} from './sandbox-physics.js'
@@ -88,7 +89,7 @@ export function handset(g,wheel,settings){
    el.innerHTML='<header>'+(tab==='home'?'':button('home','‹','aria-label="Phone home"'))+'<span>'+labels[tab]+'</span>'+button('close','×','aria-label="Close phone"')+'</header><main></main><output aria-live="polite"></output>'
    let html='<div class="stack">'
    if(tab==='home'){
-     const districtName=inRiver(g.x,g.z)?'Aurora Reach':districts[district(g.x,g.z)]
+     const districtName=inRiver(g.x,g.z)?reachDistricts[reachIndex(g.x,g.z)].name:districts[district(g.x,g.z)]
      html='<div class="digits">'+time(clockHour(g))+'</div><p>'+districtName+' &nbsp; / &nbsp; '+weatherName(g)+'</p><div class="tiles">'
      for(const [id,name] of Object.entries({map:'Map',climate:'Weather',delivery:'Delivery',camera:'Camera',floors:'Floors',settings:'Settings'}))html+=button(id,icon(id)+name)
      html+='</div><h2>'+(g.room?g.room.name:g.walking?'On foot':g.vehicle.name)+'</h2><p>'+(g.pin?'GPS · '+g.pin.name:'0  Phone &nbsp; / &nbsp; 8  Map &nbsp; / &nbsp; T  '+(g.room?'Counter':'Travel'))+'</p>'
@@ -221,9 +222,18 @@ export function handset(g,wheel,settings){
    }
  }
  key.onclick=()=>go('home')
+ let previousRoute=''
+ function notify(){
+   const route=g.pin?.name||''
+   if(route!==previousRoute&&route&&settings.alerts!==false){
+     key.animate?.([{boxShadow:'0 0 0 2px #64d9ff'},{boxShadow:'0 0 0 16px transparent'}],{duration:750,iterations:2})
+     if(!g.alertTime){g.alert='GPS   /   '+route;g.alertTime=1.6}
+   }
+   previousRoute=route
+ }
  el.oncancel=e=>{e.preventDefault();command('Escape')}
  el.onclick=e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled)act(b.dataset.act,b)}
  return {command,floors:()=>go('floors'),get open(){return el.open},
-   tick(){key.hidden=!!(g.garage||g.netMenu||g.radial||g.photo||g.director?.active||g.wheelTrip||!document.getElementById('veil').hidden)},
+   tick(){notify();key.hidden=!!(g.garage||g.netMenu||g.radial||g.photo||g.director?.active||g.wheelTrip||!document.getElementById('veil').hidden)},
    dispose(){close();key.remove();el.remove();style.remove()}}
 }

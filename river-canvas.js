@@ -22,7 +22,7 @@ function stroke(c,w,col){
  c.strokeStyle=col;c.lineWidth=w;c.stroke()
 }
 function stretch(b,road,light){
- const c=b.c,p=road.points,along=road.id<4,axis=along?'z':'x'
+ const c=b.c,p=road.points,along=road.along,axis=along?'z':'x'
  const s=b[axis],extent=(along?b.h:b.w)+28,n=p.length-1,spacing=(p[n][axis]-p[0][axis])/n
  const lo=max(0,floor((s-extent-p[0][axis])/spacing)),hi=min(n,ceil((s+extent-p[0][axis])/spacing))
  if(hi<=lo)return
@@ -104,10 +104,10 @@ function junction(b,j,light){
 }
 
 export function riverCanvas(b,g,light,label){
- if(b.x+b.w<6611.5||b.x-b.w>9950||abs(b.z)>6550+b.h)return
+ if(b.x+b.w<6611.5||b.x-b.w>20700||abs(b.z)>6550+b.h)return
  const c=b.c,radius=hypot(b.w,b.h)+34
  c.save()
- const hit=nearRiverRoad(g.x,g.z,probe),deck=hit.id>=4&&hit.edge<3
+ const hit=nearRiverRoad(g.x,g.z,probe),deck=hit.id>=4&&hit.id<=18&&g.x<9350&&hit.edge<3
  const below=deck&&hit.y-riverLand(g.x,g.z,0)>.9&&(g.walking?g.character.floorY:g.vehicleY)<hit.y-.87
  if(below)c.globalAlpha=.38
  for(const road of riverRoads())stretch(b,road,light)

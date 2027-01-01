@@ -47,9 +47,21 @@ function dynamic(h){
  // choices fix their weather independently of the clock rate.
  return h<3?4:h<5?3:h<7?2:h<10?1:h<16?0:h<18?1:h<20?3:h<23?0:5
 }
+// Weather envelopes in world metres. Continuous even when crossing a district
+// boundary. Keep explicit phone presets and convoy authority independent.
+const cells=[[10450,1700,2480,1],[14200,-4300,3120,.87],[18150,380,2370,1],[16500,4900,1980,.62],[8900,-2510,1680,.64]]
+export function stormAt(x,z,t){
+ let front=0
+ for(let i=0;i<cells.length;i++){
+   const c=cells[i],u=x-c[0]-870*sin(t*.008+i*1.4),v=z-c[1]-520*cos(t*.006+i)
+   front=max(front,c[3]*(1-smooth(.18,1,Math.hypot(u,v*1.17)/c[2])))
+ }
+ return front
+}
 function weatherIndex(s){return s.auto?dynamic(s.hour):s.weather}
 export function selectPeriod(g,period){
  if(!Object.hasOwn(legacy,period))return false
+ g.regionalWeather=period==='Cycle';g.cellActive=false
  conditions(g).clock=null
  g.clock=period
  local(g)
@@ -58,6 +70,7 @@ export function selectPeriod(g,period){
 export function setClimate(g,name,hour,cycle=false,rate=60){
  const s=local(g),index=climates.indexOf(name)
  if(index<0||!Number.isFinite(hour))return false
+ g.regionalWeather=false;g.cellActive=false
  s.hour=wrap(hour);s.rate=cycle?clamp(round(finite(rate,60)),1,600):0
  s.weather=index;s.auto=false;s.quick=false
  if(!broadcast(g)){g.weather=name;g.hour=s.hour;g.clockRate=s.rate}
@@ -69,6 +82,7 @@ export function clockHour(g){
 }
 export function weatherName(g){
  const row=broadcast(g)
+ if(g.cellActive&&!row)return g.weather
  return climates[row?row[0]:weatherIndex(local(g))]??climates[0]
 }
 export function packClimate(g,seconds=g.shared?.time??g.time){
@@ -94,7 +108,17 @@ export function advanceClimate(g,dt){
  const sun=g.solar,moon=g.moon
  sun.x=cos(phase);sun.y=.87156*sin(phase);sun.z=.49029*sin(phase)
  moon.x=-sun.x;moon.y=-sun.y;moon.z=-sun.z
- const p=presets[idx]||presets[0],t=g.shared?.time??s.time
+ let p=presets[idx]||presets[0]
+ const t=g.shared?.time??s.time
+ g.cellActive=!!(g.regionalWeather&&!g.shared&&g.x>6611&&g.x<20700&&abs(g.z)<6550)
+ if(g.cellActive){
+   const k=stormAt(g.x,g.z,t),water=smooth(.29,.92,k),gust=smooth(.52,1,k)
+   const v=s.front??=[0,0,0,0,0]
+   v[0]=.09+.91*smooth(0,.85,k);v[1]=.018+.44*k;v[2]=water
+   v[3]=.12+.38*k+.5*gust;v[4]=min(1,.26+water)
+   idx=water>.88?5:water>.46?4:water>.04?3:k>.24?1:0
+   p=v
+ }
  const blend=1-exp(-dt*(fast?1.92:.56))
  const gust=.5+.26*sin(t*.56)+.24*sin(t*.218+1.1)
  const rain=p[2]*(idx===5?.92+.08*gust:idx===4?.84+.16*gust:1)

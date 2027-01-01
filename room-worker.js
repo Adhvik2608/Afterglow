@@ -331,7 +331,7 @@ const between=(n,a,b)=>Number.isSafeInteger(n)&&n>=a&&n<=b
 const ints=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(x=>(x|0)===x)
 function rosterRows(a,max){
   if(!Array.isArray(a)||a.length>6*max||a.length%6||!ints(a,a.length))return false
-  for(let i=0;i<a.length;i+=6)if(Math.abs(a[i])>1000000||Math.abs(a[i+1])>1000000)return false
+  for(let i=0;i<a.length;i+=6)if(Math.abs(a[i])>2200000||Math.abs(a[i+1])>1000000)return false
   return true
 }
 // One extra row per convoy, outside seat range. It is created on first

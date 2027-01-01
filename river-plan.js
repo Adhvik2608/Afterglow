@@ -3,25 +3,49 @@
 const {sin,cos,atan2,hypot,min,max,abs,PI,floor}=Math
 const clamp=(x,a,b)=>min(b,max(a,x))
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)}
-export const inRiver=(x,z)=>x>6611.5&&x<9950&&abs(z)<6550&&!(x<7040&&z>-55&&z<248)
+export const inRiver=(x,z)=>x>6611.5&&x<20700&&abs(z)<6550&&!(x<7040&&z>-55&&z<248)
 export const channel=z=>8180+258*sin(z*.00152)+115*sin(z*.00379)+57*sin(z*.0069+.2)
 export const bankX=(z,side)=>channel(z)+side*(115+32*sin(z*.0041+1.2)+22*cos(z*.0083)+18*sin(z*.0027+side*1.2))
 const shoreDistance=(x,z)=>x<channel(z)?bankX(z,-1)-x:x-bankX(z,1)
 function level(x,z){
  const rim=smooth((x-6611.5)/187)
- return rim*(3.8+.93*sin(.0037*x+.002*z)+1.17*sin(.0056*z-.0011*x)+
+ const old=rim*(3.8+.93*sin(.0037*x+.002*z)+1.17*sin(.0056*z-.0011*x)+
    (.28+.72*smooth((x-8700)/560))*7.2*smooth((x-8500)/950)*(.76+.63*sin(.0062*z+.004*x)))
+ if(x<9400)return old
+ // Long alpine grades, broad low marshes, a basalt plateau and eastern dunes.
+ const ridge=46*smooth((-z-780)/3500)*(.69+.27*cos(.002*x+.0009*z))
+ const dune=14*smooth((z-1950)/3000)*(.75+.25*sin(.004*x+.001*z))
+ const hill=6*sin(.0017*x+.001*z)*sin(.0024*z-.001*x)+3*cos(.0036*x-.0022*z)
+ const plateau=22*smooth((1950-abs(x-16550))/1560)
+ return old+(12+ridge+dune+hill+plateau-old)*smooth((x-9400)/1150)
 }
 export function riverLand(x,z,original){
  if(!inRiver(x,z))return original
  const inlet=smooth(max(x-7040,-55-z,z-248)/64)
- const edge=inlet*smooth((6550-abs(z))/245)*smooth((9950-x)/211)
+ const edge=inlet*smooth((6550-abs(z))/245)*smooth((20700-x)/211)
  const r=shoreDistance(x,z)
  const h=-.92+(level(x,z)+.92)*smooth((r+8)/41)
- const bluff=28*smooth((x-9560)/400)*(.66+.23*cos(z*.023)+.29*sin(.025*x+.015*z))
- return original+edge*(h+bluff-original)
+ const bluff=28*smooth((x-20280)/400)*(.66+.23*cos(z*.023)+.29*sin(.025*x+.015*z))
+ let terrain=h+bluff
+ if(x>9380&&x<20460){
+   // Shallow cuttings keep both verges clear even on banked mountain roads.
+   const q=nearRiverRoad(x,z,landProbe)
+   if(q.edge<11)terrain+=(Math.min(terrain,q.y-.18)-terrain)*smooth((11-q.edge)/3)
+   if(x>10400&&q.edge>=10){
+     const basin=sin(x*.009+z*.003)*cos(z*.007-x*.002)
+     const wetland=smooth((1750-abs(z-2180))/770)*smooth((x-10400)/690)
+     terrain+=(-.92-terrain)*wetland*smooth((basin-.14)/.44)*smooth((q.edge-10)/40)
+   }
+ }
+ return original+edge*(terrain-original)
 }
+const landProbe={}
+const eastCount=29, eastFirst=19, crossFirst=eastFirst+eastCount
 function spine(z,i){
+ if(i>=eastFirst){
+   const n=i-eastFirst
+   return 9840+n*365+77*sin(z*.00215+n*1.39)+32*cos(z*.0051+n*3.23)+17*sin(z*.0091+n*2.5)
+ }
  switch(i){
   case 0:return 7070+228*smooth((790-abs(z))/600)+122*sin(z*.0037)+114*sin(z*.0018-1.6)+61*sin(z*.0092)
   case 1:return bankX(z,-1)-120-66*sin(z*.0043-.62)
@@ -31,6 +55,10 @@ function spine(z,i){
 }
 const levels=[-6072,-5016,-3828,-3168,-2112,-1320,-660,0,792,1584,2640,3300,4620,5412,6072]
 function lateral(x,i){
+ if(i>=levels.length){
+   const k=i-levels.length
+   return (lateral(x,k)+lateral(x,k+1))*.5
+ }
  const t=x-6611.5
  if(i===7)return -132*(1-smooth((t-395)/500))+57*sin((t-400)*.003)*smooth(t/650)-24*sin(t*.008)*smooth(t/320)
  return levels[i]+(116*sin(t*.0029+i*2.35)+47*sin(t*.0062+i)+38*sin(t*.0016-i*2))*smooth(t/390)
@@ -75,15 +103,17 @@ function at(road,value,axis){
 function init(){
  if(network)return
  network=[];junctions=[]
- for(let i=0;i<4+levels.length;i++){
-   const along=i<4,points=[],width=along?(i===1||i===2?18:14):(i===11?22:16)
-   const from=along?-6240:6611.5,to=along?6240:9540
+ for(let i=0;i<crossFirst+levels.length-1;i++){
+   const along=i<4||i>=eastFirst&&i<crossFirst,bridge=i>=4&&i<eastFirst
+   const points=[],width=along?(i===1||i===2||i>=eastFirst&&i%5===0?18:14):(i===11?22:bridge?16:13)
+   const from=along?-6240:bridge?6611.5:9630,to=along?6240:20320
+   const row=bridge?i-4:levels.length+i-crossFirst
    let prev=null,s=0
    const steps=Math.ceil((to-from)/9)
    for(let k=0;k<=steps;k++){
      const value=from+k*(to-from)/steps
-     const x=along?spine(value,i):value,z=along?value:lateral(value,i-4)
-     const y=level(x,z)+.138+.17*smooth((x-8540)/405)+(along?0:viaduct(x,z))
+     const x=along?spine(value,i):value,z=along?value:lateral(value,row)
+     const y=level(x,z)+.138+.17*smooth((x-8540)/405)+(bridge?viaduct(x,z):0)
      if(prev)s+=hypot(x-prev.x,z-prev.z)
      const p={x,z,s,y}
      if(prev){
@@ -94,13 +124,32 @@ function init(){
      }
      points.push(p);prev=p
    }
-   network.push({id:i,points,width,length:s})
+   network.push({id:i,points,width,length:s,along,bridge,row})
  }
- for(let k=0;k<levels.length;k++)for(let i=0;i<4;i++){
-   let z=levels[k],x=spine(z,i)
-   for(let n=0;n<15;n++){z=lateral(x,k);x=spine(z,i)}
-   const cross=k+4
-   junctions.push({x,z,road:i,cross,y:level(x,z)+.14,s:at(network[i],z,'z'),t:at(network[cross],x,'x')})
+ // Intersect the actual polylines, not just the analytical curves.
+ for(const across of network)if(!across.along)for(const line of network)if(line.along&&(across.bridge||line.id>=eastFirst)){
+   let z=across.points[0].z,x=spine(z,line.id),s,t
+   const p={}
+   for(let n=0;n<26;n++){
+     t=at(across,x,'x');z=riverSample(across,t,0,p).z
+     s=at(line,z,'z')
+     const prior=x;x=riverSample(line,s,0,p).x
+     if(abs(x-prior)<.000001)break
+   }
+   junctions.push({x,z,road:line.id,cross:across.id,y:p.y,s,t})
+ }
+ // Match heights on both approaches across the full junction. Ease back
+ // into the natural grade outside the turn instead of stepping between roads.
+ for(const j of junctions)if(j.road>=eastFirst){
+   for(const [id,s] of [[j.road,j.s],[j.cross,j.t]]){
+     const r=network[id],pts=r.points
+     let k=max(0,floor(s/r.length*(pts.length-1))-15)
+     while(k>0&&pts[k].s>s-85)k--
+     for(;k<pts.length&&pts[k].s<s+85;k++){
+       const p=pts[k],m=smooth((abs(p.s-s)-24)/60)
+       if(m<1)p.y=j.y+(p.y-j.y)*m
+     }
+   }
  }
 }
 export function riverRoads(){init();return network}
@@ -126,7 +175,11 @@ export function nearRiverRoad(x,z,out={}){
 const probe={}
 export function riverFloor(x,z,ground,y=Infinity){
  const q=nearRiverRoad(x,z,probe)
- if(q.edge>2.2||y<q.y-.82&&q.y-ground>.78)return ground
+ if(y<q.y-.82&&q.y-ground>.78)return ground
+ if(q.edge>2.2){
+   if(x>9430&&q.edge<7.2)return q.y+.135+(ground-q.y-.135)*smooth((q.edge-2.2)/5)
+   return ground
+ }
  return q.y+(q.edge>0?.135:0)
 }
 export function riverSpeedway(x,z){return inRiver(x,z)&&nearRiverRoad(x,z,probe).edge<.4}
@@ -149,6 +202,25 @@ export const riverStops=[
  const p=riverSample(road,s,rev?-3.3:3.3)
  return {...p,a:p.a+(rev?PI:0),name,id:11000+i,kind:6,r:14,river:true,blurb}
 })
+const reachNames=[
+ 'Frostline','Cloudbreak','Silver Pines','Alpine Radio','East Summit',
+ 'Lantern Bay','Iris Vale','Northstar','Cobalt Ridge','Nova Heights',
+ 'Glasswater','Prism Park','Helix Central','Voltage Hill','Sunwire',
+ 'Tidal Steps','Floodlight','Lotus Marsh','Mirror Basin','Rain Gardens',
+ 'Amber Sound','Saffron Sands','Kiln Row','Solar Fields','Daybreak'
+]
+export function reachIndex(x,z){
+ return clamp(floor((x-6611.5)*5/14088.5),0,4)+5*clamp(floor((z+6550)/2620),0,4)
+}
+export const reachDistricts=reachNames.map((name,i)=>{
+ const road=riverRoads()[[5,8,11,14,17][floor(i/5)]]
+ let s=at(road,[7530,10700,13400,16350,19350][i%5],'x')
+ for(const j of junctions)if(j.cross===road.id&&abs(j.t-s)<55)s=j.t+57
+ const p=riverSample(road,s,3.3)
+ return {...p,s,roadId:road.id,name,id:11007+i,kind:6,r:14,river:true,
+   blurb:['Climb the northern switchbacks.','Follow the ridge lights.','Cut through the neon skyline.','Cross the flooded gardens.','Race the southern dunes.'][floor(i/5)]+' Press J while driving for night runs.'}
+})
+riverStops.push(...reachDistricts)
 function hash(n){
  n=Math.imul(n^n>>>16,0x7feb352d);n=Math.imul(n^n>>>15,0x846ca68b)
  return (n^n>>>16)>>>0
@@ -157,20 +229,22 @@ function lots(){
  if(lotBins)return
  lotBins=new Map()
  for(const road of riverRoads()){
-   const spine=road.id<4
+   const spine=road.along,crossings=junctions.filter(j=>j.road===road.id||j.cross===road.id)
    for(let k=0,s=42;s<road.length-35;k++,s+=49+hash(k+811*road.id)%37){
      for(let sign=-1;sign<=1;sign+=2){
        const seed=hash(77+road.id*40000+k*2+sign),w=18+seed%17,d=16+(seed>>>7)%21
        const place=riverSample(road,s,sign*(road.width*.5+9.8+d*.5+(seed%7)))
        const {x,z,a}=place
-       if(!inRiver(x,z)||shoreDistance(x,z)<d*.74+31||x<6670||x>9500||abs(z)>6150)continue
-       if(junctions.some(j=>hypot(j.x-x,j.z-z)<83))continue
+       if(!inRiver(x,z)||shoreDistance(x,z)<d*.74+31||x<6670||x>20360||abs(z)>6150)continue
+       if(crossings.some(j=>(j.x-x)**2+(j.z-z)**2<83**2))continue
        if(nearRiverRoad(x,z,probe).edge<d*.55+6)continue
+       if(x>9650&&riverLand(x,z,0)<level(x,z)-1.5)continue
        const ridge=spine&&road.id===3,core=max(0,1-abs(z)/1060),harbour=abs(x-channel(z))<570
-       const density=core>.5?.97:harbour?.84:ridge?.53:.7
+       const east=x>9560,hub=east&&abs(z)<1550&&abs(x-13700)<2090
+       const density=east?(hub?.97:z< -3400?.29:z>3540?.42:abs(z-2180)<1040?.37:.75):core>.5?.97:harbour?.84:ridge?.53:.7
        if((seed>>>12)%100>=density*100)continue
-       const tall=harbour&&seed%5!==0
-       const h=ridge?8+seed%23:tall?28+(seed>>>16)%73+core*(27+(seed>>>8)%90):8+(seed>>>6)%42
+       const tall=(harbour||hub||east&&x>17700&&abs(z)<1600)&&seed%5!==0
+       const h=east&&abs(z)>3400?7+seed%17:ridge?8+seed%23:tall?28+(seed>>>16)%73+core*(27+(seed>>>8)%90):8+(seed>>>6)%42
        let overlap=false
        for(const b of riverTowers(x,z,56))if(hypot(x-b.x,z-b.z)<.51*(hypot(w,d)+hypot(b.w,b.d))+2)overlap=true
        if(overlap)continue
@@ -184,10 +258,14 @@ function lots(){
 // to the original grid, which has no relationship to these curved streets.
 export function riverParking(x,z){
  let d2=Infinity,r,s
- for(const path of riverRoads())for(const p of path.points){
+ for(const path of riverRoads()){
+   const pts=path.points,axis=path.along?'z':'x',v=path.along?z:x
+   const i=Math.round(clamp((v-pts[0][axis])/(pts.at(-1)[axis]-pts[0][axis]),0,1)*(pts.length-1))
+   for(let k=max(0,i-8);k<=min(pts.length-1,i+8);k++){
+   const p=pts[k]
    const d=(p.x-x)**2+(p.z-z)**2
    if(d<d2){d2=d;r=path;s=p.s}
- }
+ }}
  const p=riverSample(r,s),side=(x-p.x)*cos(p.a)+(z-p.z)*sin(p.a)>0?1:-1
  const result=riverSample(r,s,(r.width/2-1.68)*side)
  if(side<0)result.a+=PI

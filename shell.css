@@ -282,3 +282,10 @@ body:not(.replay) #director>*:not([data-focus]){display:none}
 .raceTag{display:flex;align-items:center;justify-content:space-between;gap:12px;font:600 13px Barlow;margin:12px 0;color:#bbcada}
 #raceName{min-width:0;width:43%;padding:9px 11px;background:#070f1b;color:white;border:1px solid #738498;font:600 16px Barlow}
 #raceName:focus{outline:2px solid #73f6ed}
+
+@media(min-width:900px) and (max-width:1580px){
+ body:has(#bayHub) #meterBox:not(.inhome){top:calc(4% + 50px)}
+}
+@media(max-width:899px){
+ body:has(#bayHub) #meterBox:not(.inhome){top:26%;font-size:9px;white-space:pre-wrap}
+}

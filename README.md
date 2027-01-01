@@ -1,6 +1,10 @@
-# Afterglow V5.1 — Vesper Bay GP
+# Afterglow — Vesper Bay GP
 
-[**Play in your browser**](https://adhvik2608.github.io/Afterglow/) · [Night drive](https://adhvik2608.github.io/Afterglow/?drive=afterhours) · [Download the game and source](https://github.com/Adhvik2608/Afterglow/archive/refs/heads/main.zip) · [Driver guide](Driver%20guide.md)
+[**Play on ChatGPT Sites**](https://afterglow-vesper-bay-gp.opalbarracuda256.chatgpt.site/) · [Aurora Reach controls and engineering guide](AURORA.md)
+
+Press **C** during a 3D circuit race to cycle to F1 Special. Press **comma** while driving to toggle mouse steering. Choose Free look or Hold to drag in Pause → Game.
+
+[**Play on GitHub Pages**](https://adhvik2608.github.io/Afterglow/) · [Night drive](https://adhvik2608.github.io/Afterglow/?drive=afterhours) · [Download the game and source](https://github.com/Adhvik2608/Afterglow/archive/refs/heads/main.zip) · [Driver guide](Driver%20guide.md)
 
 ![Driving toward Prism Bridge in Aurora Reach with touch controls](docs/after-hours.jpg)
 

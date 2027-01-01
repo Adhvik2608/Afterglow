@@ -6,7 +6,7 @@ const {sin,cos,abs}=Math
 let links
 export function riverPlanting(X,Z,radius){
  const roads=riverRoads()
- links??=roads.map(r=>riverJunctions().filter(j=>j.road===r.id||j.cross===r.id).map(j=>r.id<4?j.s:j.t))
+ links??=roads.map(r=>riverJunctions().filter(j=>j.road===r.id||j.cross===r.id).map(j=>r.along?j.s:j.t))
  const lots=riverTowers(X,Z,radius+96),point={},near={},groups=[]
  for(const r of roads){
    for(let i=0;i<r.points.length;i+=22){

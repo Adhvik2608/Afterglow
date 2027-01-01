@@ -22,7 +22,7 @@ function session(t){
  }
  return {g,tick,step}
 }
-test('Exiting, reboarding, and a second exit reset heading and respect door travel',t=>{
+test('Exiting, reboarding, and a second exit retain the chosen camera angle and respect door travel',t=>{
  const {g,tick}=session(t)
  relocate(g,0,0,Math.PI/4)
  action(g,'KeyF')
@@ -40,8 +40,10 @@ test('Exiting, reboarding, and a second exit reset heading and respect door trav
  assert.equal(g.walking,false)
  assert.equal(g.character.entry,0)
  close(g.x,0);close(g.z,0);close(g.a,Math.PI/4)
+ close(angle(g.a+g.lookYaw),-1.9)
  action(g,'KeyF');tick(24)
- close(g.character.yaw,g.park.a)
+ close(g.park.a,Math.PI/4)
+ close(angle(g.character.yaw),-1.9)
  assert.equal(g.speed,0)
 })
 test('Camera-relative compass and normalized sprint remain consistent in all directions',t=>{

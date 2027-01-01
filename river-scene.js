@@ -24,6 +24,7 @@ uniform vec3 fogColor,weather,sun;uniform vec4 air;uniform sampler2D skyProbe;
 uniform vec4 car;
 uniform sampler2D grain,city;
 uniform float fogRate,mirrorMix,mirrorPlane;
+uniform vec3 rainFilm;uniform float texBias;
 uniform mat4 reflectionMatrix;
 uniform sampler2D mirrorTex;
 varying vec4 road;
@@ -39,9 +40,32 @@ void main(){
  float lane=abs(road.x),s=road.y,r=road.z,edge=r-lane,j=abs(road.w);
  float day=weather.x,dusk=weather.y,wet=.045+.89*weather.z;
  vec2 uv=world.xz;
- vec3 grit=texture2D(grain,uv*.095).rgb;
+ // Occlusion march into the close aggregate. Retain the original UV
+ // outside the fade and keep all lane markings on surveyed coordinates.
+ float fade=1.-smoothstep(9.,24.,dist);
+ if(rainFilm.z>.5&&fade>0.){
+   vec2 walk=-V.xz*(.022*fade/6.)/max(.23,V.y);
+   float depth=0.;
+   for(int k=0;k<6;k++){
+     float layer=1.-texture2D(grain,uv*.095).r;
+     if(depth>=layer)break;
+     uv+=walk;depth+=.16667;
+   }
+ }
+ vec3 grit=texture2D(grain,uv*.095,texBias).rgb;
  float stain=texture2D(grain,uv*.009).g;
  float pools=smoothstep(.25,.75,stain+.27*grit.b-.14);
+ float rough=mix(.81,.115,wet*(.38+.62*pools));
+ vec2 rip=vec2(0.);
+ if(rainFilm.y>.015&&dist<38.&&rainFilm.z>.5){
+   vec2 tile=uv*2.4,cell=floor(tile);
+   float seed=fract(sin(dot(mod(cell,193.),vec2(17.23,37.61)))*927.4);
+   vec2 off=fract(tile)-.5+(vec2(seed,fract(3.67*seed))-.5)*.25;
+   float age=fract(rainFilm.x*(1.2+seed)+seed*4.);
+   float radius=length(off);
+   float ring=sin((radius-age*.42)*54.)*exp(-abs(radius-age*.42)*23.)*(1.-age);
+   rip=off*ring*rainFilm.y*pools*(1.-smoothstep(15.,38.,dist));
+ }
  vec3 albedo=vec3(.063,.073,.092)*(.55+.55*grit.r+.31*stain);
  float joint=paint(mod(s+6.,12.)-6.,.023);
  float centre=paint(lane-.155,.067);
@@ -72,20 +96,21 @@ void main(){
  float spot=exp(-.012*pow(abs(front-8.),2.)-.26*pow(abs(side-1.),2.));
  lighting+=vec3(1.43,1.71,1.98)*spot*step(1.,front)*air.w;
  float shadow=1.-smoothstep(.62,1.14,length(vec2(side*.9,front*.429)));
- vec3 col=albedo*lighting;
+ vec3 col=albedo*lighting*(.76+.29*rough);
  float fresnel=pow(1.-abs(V.y),4.);
- vec2 ray=vec2(atan(V.z,V.x)*.15915+.5,.04+.56*abs(V.y))+vec2(.015,.16)*(grit.rg-.5);
+ vec2 ray=vec2(atan(V.z,V.x)*.15915+.5,.04+.56*abs(V.y))+vec2(.015,.16)*(grit.rg-.5)*rough+rip*.13;
  vec3 glass=texture2D(city,ray).rgb;
  vec3 reflectSky=mix(texture2D(skyProbe,vec2(atan(-V.x,-V.z+.00001)*.159155+.5,abs(V.y))).rgb,glass,.21+.35*air.w);
  float glitter=pow(max(0.,dot(sun,vec3(-V.x,V.y,-V.z))),120.);
  if(mirrorMix>.01&&edge>0.){
    vec4 rPos=reflectionMatrix*vec4(world.x,mirrorPlane,world.z,1.);
    vec2 screen=.5+.5*rPos.xy/rPos.w;
-   screen+=vec2(.005,.026)*(grit.rg-.5);
+   screen+=vec2(.005,.026)*(grit.rg-.5)*rough+rip*.035;
    float mask=smoothstep(.0,.09,min(min(screen.x,screen.y),min(1.-screen.x,1.-screen.y)));
    mask*=1.-smoothstep(.15,1.9,abs(world.y-mirrorPlane));
    reflectSky=mix(reflectSky,texture2D(mirrorTex,screen).rgb*1.83,mirrorMix*mask);
  }
+ col+=length(rip)*vec3(.18,.28,.36);
  col+=wet*fresnel*(.19+.64*pools)*reflectSky;
  // Carriageway studs, recessed edge guides and the broken light trails
  // left by both sides of the bridge on rain-soaked asphalt.
@@ -106,20 +131,23 @@ void main(){
  gl_FragColor=vec4(mix(col,fogColor,haze),1.);
  #include <colorspace_fragment>
 }`
-function strip(r,from,to,links,pos,route,idx){
+function strip(r,from,to,links,pos,route,idx,refine){
  const pts=r.points,w=r.width*.5
- const offsets=[-w-2.2,-w,-w,w,w,w+2.2]
+ const offsets=refine?[-w-2.2,-w,-w,-w*.66,-w*.33,0,w*.33,w*.66,w,w,w+2.2]:[-w-2.2,-w,-w,w,w,w+2.2]
+ const stride=offsets.length
  for(let n=from;n<=to;n++){
    const p=pts[n],prev=pts[max(0,n-1)],next=pts[min(n+1,pts.length-1)]
    const dx=next.x-prev.x,dz=next.z-prev.z,d=hypot(dx,dz)
    let j=1000
    for(const stop of links)if(abs(p.s-stop)<abs(j))j=p.s-stop
-   for(let a=0;a<6;a++){
-     const u=offsets[a],h=(a===2||a===3||abs(j)<17)?0:.135
+   for(let a=0;a<stride;a++){
+     const u=offsets[a],deck=a>=2&&a<stride-2
+     const crown=refine&&deck&&abs(j)>24&&n!==from&&n!==to?.016*(1-u*u/(w*w)):0
+     const h=deck||abs(j)<17?crown:.135
      const k=pos.length/3
-     pos.push(p.x-dz*u/d,p.y+h+(r.id<4?0:.022),p.z+dx*u/d)
+     pos.push(p.x-dz*u/d,p.y+h+(r.along?0:.022),p.z+dx*u/d)
      route.push(u,p.s,w,max(-80,min(80,j)))
-     if(n>from&&a>0)idx.push(k-7,k-6,k,k-7,k,k-1)
+     if(n>from&&a>0)idx.push(k-stride-1,k-stride,k,k-stride-1,k,k-1)
    }
  }
 }
@@ -147,12 +175,30 @@ function riverBush(){
  geo.setIndex(ids)
  return geo
 }
+function alpineFir(){
+ const xyz=[],rgb=[],c=new T.Color()
+ for(let layer=-1;layer<5;layer++)for(let k=0;k<9;k++){
+   const root=layer<0,r=root?.17:1.86-layer*.284,h=root?-.65:1.46+layer*1.18
+   const at=(j,y,w)=>[Math.cos(j*.698132+layer)*w,y,Math.sin(j*.698132+layer)*w]
+   const a=at(k,h,r),b=at(k+1,h,r),apex=at(k,root?6.4:h+2.84,root?r:.018)
+   xyz.push(...a,...b,...apex)
+   c.setHex(root?0x755136:layer>2?0x84acac:0x397669).multiplyScalar(.83+.24*Math.cos(k*.69))
+   for(let n=0;n<3;n++)rgb.push(c.r,c.g,c.b)
+   if(root){
+     xyz.push(...b,...at(k+1,6.4,r),...apex)
+     for(let n=0;n<3;n++)rgb.push(c.r,c.g,c.b)
+   }
+ }
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+ geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));return geo
+}
 export function riverScene(scene){
  const light=scene.userData.street
  const mat=new T.ShaderMaterial({side:T.DoubleSide,vertexShader,fragmentShader,uniforms:{
    reflectionMatrix:light.reflectionMatrix,mirrorMix:light.mirrorMix,mirrorPlane:light.mirrorPlane,mirrorTex:light.mirrorTex,
    grain:light.grain,city:light.city,car:light.driver,weather:light.climate,sun:light.sun,air:light.air,skyProbe:light.skyProbe,
-   fogColor:{value:scene.fog.color},fogRate:light.dimmer
+   texBias:{value:0},rainFilm:{value:new T.Vector3()},fogColor:{value:scene.fog.color},fogRate:light.dimmer
  }})
  const asphalt=new T.Mesh(new T.BufferGeometry(),mat)
  asphalt.frustumCulled=false;asphalt.userData.skipMirror=true
@@ -163,8 +209,9 @@ export function riverScene(scene){
    obj.frustumCulled=false;obj.count=0
  }
  const palms=new T.InstancedMesh(palmModel(),new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}),96)
+ const firs=new T.InstancedMesh(alpineFir(),palms.material,96)
  const plants=new T.InstancedMesh(riverBush(),new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}),720)
- const view=staticView([[steel,6],[lights,6],[plants,4],[palms,14]])
+ const view=staticView([[steel,6],[lights,6],[plants,4],[palms,14],[firs,14]])
  const bend=brushUniforms()
  plants.material.onBeforeCompile=shader=>{
    Object.assign(shader.uniforms,bend,{leafTile:{value:gardenLeaves(scene)}})
@@ -184,18 +231,18 @@ export function riverScene(scene){
      transformed+=vec3(dot(root[0],delta)/dot(root[0],root[0]),dot(root[1],delta)/dot(root[1],root[1]),dot(root[2],delta)/dot(root[2],root[2]));
    `)
  }
- for(const b of [palms,plants]){
+ for(const b of [palms,plants,firs]){
    b.count=0;b.frustumCulled=false;b.layers.enable(2)
  }
  // Subpixel ground cover and post housings are unnecessary in the
  // half-resolution reflection. Their lamps still light the wet pavement.
  plants.userData.skipMirror=steel.userData.skipMirror=true
  const group=new T.Group()
- group.add(asphalt,steel,lights,bulbs,palms,plants);scene.add(group)
+ group.add(asphalt,steel,lights,bulbs,palms,plants,firs);scene.add(group)
  const marks=[],color=new T.Color(),m=new T.Matrix4(),q=new T.Quaternion(),Y=new T.Vector3(0,1,0),pos=new T.Vector3(),size=new T.Vector3()
- let X=-1,Z=-1,low=false
+ let X=-1,Z=-1,low=false,tess=-1,lod=-1
  const roads=riverRoads()
- const links=roads.map(r=>riverJunctions().filter(j=>j.road===r.id||j.cross===r.id).map(j=>r.id<4?j.s:j.t))
+ const links=roads.map(r=>riverJunctions().filter(j=>j.road===r.id||j.cross===r.id).map(j=>r.along?j.s:j.t))
  function box(obj,p,u,v,y,w,h,d,tint){
    if(obj.count>=obj.instanceMatrix.count)return
    const x=p.x+u*cos(p.a)+v*sin(p.a),z=p.z+u*sin(p.a)-v*cos(p.a)
@@ -230,11 +277,12 @@ export function riverScene(scene){
    plants.setColorAt(plants.count++,color.set(j%3===0?0x447538:j%3===1?0x659038:0x2d6140))
  }
  function landscape(){
-   palms.count=plants.count=0
+   firs.count=palms.count=plants.count=0
    for(const p of riverPlanting(X,Z,264)){
-     if(p.f&&palms.count<96)
-       palms.setMatrixAt(palms.count++,m.compose(pos.set(p.x,p.h,p.z),q.setFromAxisAngle(Y,p.s),size.set(p.f,p.f,p.f)))
-     shrubs(p,low&&p.d>144**2?3:6,plant)
+     const tree=p.x>9470&&p.z< -2980?firs:palms
+     if(p.f&&tree.count<96)
+       tree.setMatrixAt(tree.count++,m.compose(pos.set(p.x,p.h,p.z),q.setFromAxisAngle(Y,p.s),size.set(p.f,p.f,p.f)))
+     shrubs(p,lod===0?1:lod===1||low&&p.d>144**2?3:6,plant)
    }
  }
  function load(){
@@ -245,7 +293,7 @@ export function riverScene(scene){
      for(let i=0;i<pts.length-1;i+=23){
        const last=min(i+23,pts.length-1),p=pts[(i+last)>>1]
        if((p.x-X)**2+(p.z-Z)**2>889**2)continue
-       strip(r,i,last,links[r.id],vertices,attributes,indices)
+       strip(r,i,last,links[r.id],vertices,attributes,indices,!low&&tess>0&&(p.x-X)**2+(p.z-Z)**2<(tess===2?255:108)**2)
        for(let s=Math.ceil(pts[i].s/36)*36;s<pts[last].s;s+=36){
          if(links[r.id].some(v=>abs(v-s)<21))continue
          for(const side of [-1,1]){
@@ -272,10 +320,18 @@ export function riverScene(scene){
    asphalt.geometry.dispose();asphalt.geometry=geo;asphalt.visible=!!indices.length
  }
  return (g,camera,quality)=>{
-   group.visible=g.x>5970&&g.x<10200&&abs(g.z)<6940
+   group.visible=g.x>5970&&g.x<21300&&abs(g.z)<6940
    if(!group.visible)return
+   const opt=quality.options||{},fine=opt.tessellation??2
+   const coarsen=!quality.level||opt.stream===false&&g.v>28
+   const foliage=opt.grass??2
+   mat.uniforms.texBias.value=2-(opt.textures??2)
+   mat.uniforms.rainFilm.value.set(g.shared?.time??g.time,g.rain*(opt.water??2)*.5,quality.level)
+   for(const tex of [light.grain.value,light.city.value])if(tex?.isTexture&&tex.anisotropy!==opt.af&&opt.af){
+     tex.anisotropy=opt.af;tex.needsUpdate=true
+   }
    updateBrush(bend,g)
-   if((g.x-X)**2+(g.z-Z)**2>112**2||low!==!quality.level){X=g.x;Z=g.z;low=!quality.level;load()}
+   if((g.x-X)**2+(g.z-Z)**2>112**2||low!==coarsen||fine!==tess||lod!==foliage){X=g.x;Z=g.z;low=coarsen;tess=fine;lod=foliage;load()}
    view.draw(camera,g.x<=6950)
    const t=g.shared?.time??g.time
    let changed=false
@@ -291,6 +347,6 @@ export function riverScene(scene){
    lights.material.color.setScalar(.18+.82*(g.lampGain??(1-g.day)))
    const strength=.4+g.day*.55+g.sunset*.29
    palms.material.color.setScalar(strength);plants.material.color.setScalar(strength)
-   quality.instances+=palms.count+plants.count+steel.count+lights.count+bulbs.count
+   quality.instances+=firs.count+palms.count+plants.count+steel.count+lights.count+bulbs.count
  }
 }

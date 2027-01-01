@@ -3,11 +3,13 @@
 import * as T from 'three'
 import {districtUniforms,districtShader} from './district-light.js'
 export function screenPass(scene,target){
- target.depthTexture=new T.DepthTexture(16,16,T.UnsignedIntType)
- const uniforms={...districtUniforms(),photoTone:{value:0},farPlane:{value:420},depthMap:{value:target.depthTexture},focus:{value:0},frame:{value:target.texture},jet:{value:0},heat:{value:0},bloom:{value:0},grade:{value:0},px:{value:new T.Vector2()},sunFade:{value:0},sunTex:{value:null},sunClip:{value:new T.Matrix4()},detail:{value:0}}
+ target.stencilBuffer=true
+ target.depthTexture=new T.DepthTexture(16,16,T.UnsignedInt248Type)
+ target.depthTexture.format=T.DepthStencilFormat
+ const uniforms={...districtUniforms(),contactLevel:{value:2},edgeAA:{value:1},photoTone:{value:0},farPlane:{value:420},depthMap:{value:target.depthTexture},focus:{value:0},frame:{value:target.texture},jet:{value:0},heat:{value:0},bloom:{value:0},grade:{value:0},px:{value:new T.Vector2()},sunFade:{value:0},sunTex:{value:null},sunClip:{value:new T.Matrix4()},detail:{value:0}}
  const mat=new T.ShaderMaterial({uniforms,depthTest:false,depthWrite:false,vertexShader:'varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`
  varying vec2 v;
- uniform float photoTone,farPlane,jet, heat, bloom, grade, focus, sunFade, detail;
+ uniform float edgeAA,contactLevel,photoTone,farPlane,jet, heat, bloom, grade, focus, sunFade, detail;
  uniform vec2 px;
  uniform sampler2D frame,depthMap,sunTex;
  uniform mat4 sunClip;
@@ -57,7 +59,7 @@ export function screenPass(scene,target){
      float power=max(abs(grad.x),abs(grad.y));
      float edge=smoothstep(.045,.21,power);
      vec2 axis=vec2(grad.y,-grad.x)/max(power,.01)*px*.74;
-     if(detail>.9||edge>.14){
+     if(edgeAA>.5&&(detail>.9||edge>.14)){
        vec3 aa=.5*(texture2D(frame,v+axis).rgb+texture2D(frame,v-axis).rgb);
        c=mix(c,aa,.68*edge);
      }
@@ -68,12 +70,12 @@ export function screenPass(scene,target){
            +texture2D(frame,v+vec2(-3.,3.)*px).rgb+texture2D(frame,v+vec2(3.,-3.)*px).rgb;
        c+=max(soft*.58+glow*.105-.32,vec3(0.))*.16;
      }
-     if(eye<46.&&(detail>.9||eye<18.)){
+     if(contactLevel>.5&&eye<46.&&(detail>.9||eye<18.)){
        vec2 d=px*clamp(48./max(eye,1.),2.4,13.);
        float ao=contact(d*vec2(-.28,.9),eye);
        if(detail>.9)ao+=contact(d*vec2(.9,.28),eye);
        else ao*=1.42;
-       if(detail>1.5)ao+=.68*(contact(d*vec2(.47,-.23),eye)+contact(d*vec2(.23,.47),eye));
+       if(contactLevel>1.5&&detail>1.5)ao+=.68*(contact(d*vec2(.47,-.23),eye)+contact(d*vec2(.23,.47),eye));
        c*=1.-min(.46,ao*.17)*(1.-smoothstep(22.,46.,eye));
      }
    }

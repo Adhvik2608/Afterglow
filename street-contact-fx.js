@@ -119,11 +119,11 @@ export function contactFX(scene,g){
      const along=(rand()-.5)*(3+9*strength),out=.5+rand()*(2+3*strength)
      const dx=vx+hit.nx*out-hit.nz*along,dz=vz+hit.nz*out+hit.nx*along
      const wood=hit.material==='wood'
-     const chip=wood||i%4===3&&strength>.32
-     put(marks+mist+burst++%bits,hit.x,y+.28+.19*rand(),hit.z,
+     const glass=hit.glass&&i%3===0,chip=glass||wood||i%4===3&&strength>.32
+     put(marks+mist+burst++%bits,hit.x,y+(glass?1.04:.28)+.19*rand(),hit.z,
        dx,.36+rand()*(1.54+1.96*strength),dz,.19+rand()*(chip?.55:.28),
        chip?.07:.074+rand()*.154,chip?.042:.027,rand()*6,chip?3:2,
-       wood?.48:chip?.097:1.86,wood?.218:chip?.109:.42+.39*rand(),wood?.061:chip?.141:.049,chip?.86:.96)
+       glass?.48:wood?.48:chip?.097:1.86,glass?.91:wood?.218:chip?.109:.42+.39*rand(),glass?1.17:wood?.061:chip?.141:.049,glass?.69:chip?.86:.96)
    }
  }
  let lastPublic=null,publicCount=0,publicEnd=0

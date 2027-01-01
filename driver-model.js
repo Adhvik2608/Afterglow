@@ -56,10 +56,19 @@ function geometry(){
  let cursor=0
  shared=pieces.map(parts=>{
    const start=cursor
-   for(const list of parts){index.array.set(list,cursor);cursor+=list.length}
+   // Material ranges share all packed vertex data and one index allocation.
+   const ranges=[[],[],[]]
+   for(const list of parts)for(let j=0;j<list.length;j+=3){
+     const ink=bytes[8+16*list[j]+10]
+     ranges[ink===1||ink===19||ink===10?1:ink===2||ink===17||ink===18?2:0].push(list[j],list[j+1],list[j+2])
+   }
    const geo=new T.BufferGeometry()
    geo.setAttribute('position',pos);geo.setAttribute('normal',normal)
    geo.setAttribute('part',part);geo.setAttribute('traits',detail)
+   ranges.forEach((list,i)=>{
+     if(list.length)geo.addGroup(cursor,list.length,i)
+     index.array.set(list,cursor);cursor+=list.length
+   })
    geo.setIndex(index);geo.setDrawRange(start,cursor-start)
    geo.boundingSphere=new T.Sphere(new T.Vector3(0,.9,0),1.45)
    return geo
@@ -71,7 +80,7 @@ const vertexShader=`
  attribute vec4 traits;
  uniform mat4 bones[13];
  uniform vec3 palette[25];
- uniform vec4 motion;
+ uniform vec4 motion,condition;
  uniform vec4 shape;
  varying vec3 albedo,vN,vEye;
  varying vec4 surface;
@@ -86,6 +95,23 @@ const vertexShader=`
   float strands=float(ink==2.||ink==17.||ink==18.);
   float spec=ink==24.?1.:(ink==12.?.53:ink==22.||ink==23.?.43:.06);
   albedo=palette[int(ink)];
+  float fat=condition.x-.42,muscle=condition.y-.25;
+  if(part.x==0.||part.x==12.){
+    float chest=smoothstep(.09,.36,p.y);
+    p.x*=1.+fat*(.38-.21*chest)+muscle*(.06+.24*chest);
+    p.z*=1.+fat*(.49-.25*chest)+muscle*.17;
+    p.x+=motion.w*.0025*chest;
+    float hem=(1.-smoothstep(.04,.24,p.y))*(1.-skin);
+    p.z+=hem*.008*motion.w*sin(p.x*27.+shape.y);
+    p.y+=hem*.004*abs(motion.w)*cos(22.*p.x);
+  }else if(part.x>=2.&&part.x<=9.){
+    float bulge=sin(3.14159*clamp(abs(p.y)/((part.x<6.)?.33:.44),0.,1.));
+    p.xz*=1.+.14*fat+muscle*(.08+.33*bulge);
+  }else if(part.x==1.){
+    p.x*=1.+.115*fat;
+    p.x+=strands*motion.w*.009*smoothstep(.023,.098,p.y);
+    p.y-=.000043*condition.z*traits.y;
+  }
   region=vec4(p,part.x);
   if(part.x==1.){
    if(traits.w<0.)p.x+=motion.y;
@@ -117,6 +143,8 @@ const vertexShader=`
      float socket=1.-smoothstep(.35,1.1,eye);
      float nose=smoothstep(.093,.123,-p.z);
      albedo*=1.-.25*socket-.09*temple;
+     p.y+=.00165*motion.z*cheek+.0008*motion.x*socket;
+     p.y-=.0026*condition.z*arch*temple;
      albedo*=vec3(1.+nose*.042,1.-nose*.06,1.-nose*.065);
      ao*=1.-(.14+.36*visor)*smoothstep(-.03,.05,p.y);
      ao*=1.-.34*smoothstep(.081,.126,-p.y);
@@ -149,6 +177,7 @@ const fragmentShader=`
  varying vec3 albedo,vN,vEye;
  varying vec4 surface,region;
  uniform float daylight;
+ uniform vec4 condition;
  float sat(float x){return clamp(x,0.,1.);}
  float grain(vec3 p){
    p=fract(floor(p)*vec3(.1031,.11369,.13787));
@@ -206,6 +235,12 @@ const fragmentShader=`
       sheen*=1.-.8*capShadow-.7*jaw;
     }
     if(nearDetail>.01 && region.w>=4. && region.w<=5.)handFinish(base,sheen,region,nearDetail,pixel);
+    if(region.w>.95&&region.w<1.5){
+      vec2 q=(vec2(abs(region.x),region.y)-vec2(.035,-.013))*vec2(42.,106.);
+      base*=1.-condition.z*(.05+.37*exp(-dot(q,q))*step(region.z,-.025));
+      sheen+=condition.w*.128;
+      sharpness+=condition.w*26.;
+    }
     rimLight*=.42;
     if(region.w>=.95&&region.w<=1.5)diffuse+=vec3(.065,.064,.067)*portrait;
   }else if(surface.y>.5){
@@ -245,11 +280,14 @@ const fragmentShader=`
   #include <colorspace_fragment>
  }`
 const down=new T.Vector3(0,-1,0)
-export function dressedModel(scene){
+export function dressedModel(scene,hero=false){
  const matrices=new Float32Array(13*16),palette=colors.map(c=>new T.Color(c)),look=new T.Vector4(),motion=new T.Vector4(),views=geometry()
- const u={visor:{value:0},bones:{value:matrices},palette:{value:palette},motion:{value:motion},shape:{value:look},daylight:{value:0}}
+ const u={condition:{value:new T.Vector4(.42,.25,0,0)},visor:{value:0},bones:{value:matrices},palette:{value:palette},motion:{value:motion},shape:{value:look},daylight:{value:0}}
  const mat=new T.ShaderMaterial({uniforms:u,vertexShader,fragmentShader})
- const mesh=new T.Mesh(views[0],mat)
+ const materials=hero?[mat,...[1,2].map(stencilRef=>new T.ShaderMaterial({uniforms:u,vertexShader,fragmentShader,
+   stencilWrite:true,stencilRef,stencilFunc:T.AlwaysStencilFunc,stencilZPass:T.ReplaceStencilOp}))]:mat
+ const mesh=new T.Mesh(views[0],materials)
+ function lifestyle(b,rain=0){if(b)u.condition.value.set(b.weight,b.muscle,b.fatigue,Math.max(b.sweat,rain||0))}
  mesh.frustumCulled=false;mesh.visible=false;scene.add(mesh)
  const tmp=new T.Matrix4(),rot=new T.Quaternion(),vec=new T.Vector3(),scale=new T.Vector3(),euler=new T.Euler()
  function local(id,x,y,z,pitch=0,yaw=0,roll=0,width=1){
@@ -283,7 +321,7 @@ export function dressedModel(scene){
    palette[0].setHex(suit);palette[1].setHex(skin);palette[2].setHex(hair)
    u.daylight.value=day||0;u.visor.value=cap?1:0
  }
- return {mesh,local,show,link,matrices,express,style}
+ return {mesh,lifestyle,local,show,link,matrices,express,style}
 }
 export function nearCrowd(scene){
  const rigs=Array.from({length:6},()=>dressedModel(scene)),p=new T.Vector3()

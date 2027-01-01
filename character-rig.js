@@ -11,12 +11,12 @@ function ease(t){return t<=0?0:t>=1?1:t*t*(3-2*t)}
 // One skeleton and four IK chains are reused for both drivers. Only the actor
 // visible in the current shot submits matrices; contacts are simulation data.
 export function driverRig(scene,g){
- const model=dressedModel(scene),bone=model.local
+ const model=dressedModel(scene,true),bone=model.local
  const shadow=new T.Mesh(new T.PlaneGeometry(1.7,1.86).rotateX(-PI*.5),contactMaterial(true))
  const shade=shadow.material.uniforms
  scene.add(shadow)
  const joint=new T.Vector3(),effector=new T.Vector3(),torso=new T.Vector3(),test=new T.Vector3()
- const groundLift=new Float32Array(2),frame=new T.Euler(0,0,0,'YXZ')
+ const toeGrade=new Float32Array(2),groundLift=new Float32Array(2),frame=new T.Euler(0,0,0,'YXZ')
  const legs=[new Limb(.438),new Limb(.438)],arms=[new Limb(.323),new Limb(.323)]
  function draw(camera,seat,preview){
    const display=preview&&g.previewDriver
@@ -74,9 +74,16 @@ export function driverRig(scene,g){
    // Convert the two ground samples back into local ankle coordinates before
    // solving pelvis height. Rooftops and bridges retain their own floor.
    groundLift[0]=groundLift[1]=0
+   toeGrade[0]=toeGrade[1]=gradeF
    if((onGrade||rising)&&walking&&!p.height){
      for(let i=0;i<2;i++){
        const foot=gait.feet[i],u=width*(foot.x+(i?1:-1)*(.071*crouch+.082*fall)),v=scale*(foot.z-.073*crouch)
+       if(!rising&&foot.y<.15){
+         // Tilt each shoe from its own heel and toe. Limit kerb-induced
+         // ankle rotation before the IK solver sets the knee target.
+         const xx=x+c*u-s*v,zz=z+s*u+c*v
+         toeGrade[i]=clamp((heightAt(xx+.112*s,zz-.112*c)-heightAt(xx-.112*s,zz+.112*c))/.224,-.36,.36)
+       }
        groundLift[i]=rising?clamp((u*gradeX-v*gradeF)/scale,-.23,.23):clamp((heightAt(x+c*u-s*v,z+s*u+c*v)-ground)/scale,-.23,.23)
      }
    }
@@ -101,13 +108,16 @@ export function driverRig(scene,g){
      roll=mix(roll,Math.atan2(-u,hypot(v,Y)),weight)
      hip=mix(hip,(root.y-lift)/scale,weight)-.077*push
    }
+   const condition=g.career?.vitals?.[g.driver]
+   model.lifestyle(condition,g.rain)
+   if(!ride&&!boarding)lean+=(condition?.fatigue||0)*.063
    const ch=cos(lean),sh=sin(lean),suit=fabric[driver.outfit],skin=driver.skin??(g.driver?0x986147:0xc98b66)
    const dark=driver.hair??(g.driver?0x311c1e:0x18121a),shoulders=driver.build?.204:.217
    const idleGlance=.056*sin(t*.85)+.043*sin(t*.53)+.248*sin(t*.45)*ease((sin(t*.97)-.51)*3)
    const look=display?.201+idleGlance*.49:ride?p.headTurn+.02*sin(t*1.63):
      .41*p.look-.271*turn+min(1,p.scan)*.43*sin(g.time*3.3)+idleGlance*calm+.38*shift
    const speak=!!(g.talking||g.comms&&g.alertTime>.42&&!boarding&&g.time%2.3<1.85)
-   const wind=clamp((display?.051:g.v*(ride?.016:.079))+.068*g.rain,0,1)
+   const wind=clamp((display?.051:g.v*(ride?.016:.079))+.068*g.rain+.24*(g.wind||0),0,1)
    model.style?.(driver.haircut??g.driver,driver.style||0,g.driver)
    model.show(x,lift,z,a,driver.build,driver.hat,suit,skin,dark,g.day)
    if(ride){
@@ -157,7 +167,7 @@ export function driverRig(scene,g){
      model.link(6+i,joint,knee,.438)
      model.link(8+i,knee,effector,.438)
      const planted=walking&&!p.height?1-ease((foot.y-.103)*5):0
-     bone(10+i,effector.x,effector.y,effector.z,rag?-.43*weight+Math.atan(gradeF)*planted:walking?foot.roll-.327*jump+Math.atan(gradeF)*planted:ride?-.11:0,
+     bone(10+i,effector.x,effector.y,effector.z,rag?-.43*weight+Math.atan(gradeF)*planted:walking?foot.roll-.327*jump+Math.atan(toeGrade[i])*planted:ride?-.11:0,
         (walking?foot.turn:0)-.089*j,Math.atan(gradeX)*planted)
      const sole=i?shade.right.value:shade.left.value
      sole.set(effector.x*model.mesh.scale.x,(effector.z-.055)*model.mesh.scale.z,1-ease((effector.y-groundLift[i]-.078)*4.7))
@@ -211,6 +221,6 @@ export function driverRig(scene,g){
    }
    return 1+Number(shadow.visible)
  }
- draw.matrices=model.matrices
+ draw.matrices=model.matrices;draw.mesh=model.mesh
  return draw
 }

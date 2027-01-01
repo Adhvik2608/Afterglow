@@ -1,3 +1,4 @@
+import {living} from './lifestyle.js'
 import {action} from './sandbox.js'
 import {districtLight} from './district-light.js'
 import {cityLayer} from './city-chart.js'
@@ -11,9 +12,10 @@ import {createHorizon} from './horizon.js'
 import {cutwayScene} from './cutway-render.js'
 import {contactFX} from './street-contact-fx.js'
 import {wheelView} from './pier-ride.js'
+import {temporalResolve} from './aurora-resolve.js'
 import {screenPass} from './city-resolve.js'
 import {cityLighting} from './city-lighting.js'
-import {footCamera,plus} from './foot-camera.js'
+import {footCamera} from './foot-camera.js'
 import {buildInfrastructure} from './infrastructure.js'
 import {buildOutskirts} from './outskirts.js'
 import {castSolids} from './solid-contact.js'
@@ -48,6 +50,7 @@ function disposeScenes(a,b){
    if(o.isInstancedMesh)release(o)
    release(o.geometry)
    if(!o.material)return
+   if(Array.isArray(o.material)){o.material.forEach(release);return}
    release(o.material.map)
    const u=o.material.uniforms
    if(u)for(const k in u)if(u[k].value?.isTexture&&!u[k].value.isRenderTargetTexture&&!u[k].value.isDepthTexture)release(u[k].value)
@@ -57,7 +60,8 @@ function disposeScenes(a,b){
  a.clear();b.clear()
 }
 
-import {inRiver} from './river-plan.js'
+import {inRiver,reachIndex,reachDistricts} from './river-plan.js'
+import {auroraLights} from './aurora-scene.js'
 import {riverScene} from './river-scene.js'
 import {riverBridgeScene} from './river-bridges.js'
 import {riverTowersScene} from './river-towers.js'
@@ -68,14 +72,18 @@ import {serviceBays} from './service-bays.js'
 import {trafficLayer,indoorRadar} from './vector-map.js'
 import {passageRadar} from './passage-radar.js'
 import {walkInput} from './walk-input.js'
-export function createRoam(renderer,q,level,settings,initial){
+import {physical} from './settings-schema.js'
+export function createRoam(renderer,q,level,settings,initial,mouseSteering){
  const {g,step:advance}=createDrive(level,settings)
+ q.reconstruct=!!renderer
  g.flat=!renderer
  let jumpHeld=false
  function step(dt,keys,event){
    if(!g.garage)g.cityTime+=dt
    g.shared?.step(dt)
-   movement.tick(dt)
+   movement.tick(dt);living(g,dt)
+   const hide=g.room||g.walking||!inRiver(g.x,g.z)
+   if(runsButton.hidden!==!!hide)runsButton.hidden=!!hide
    if(g.room){advanceClimate(g,dt);atlas.step(dt,keys);return}
    const jump=keys.has('Space')
    if(g.walking&&jump&&!jumpHeld)gesture(g,'jump')
@@ -96,12 +104,14 @@ export function createRoam(renderer,q,level,settings,initial){
  const ambience=renderer&&streetAtmosphere(scene),contact=renderer&&contactFX(scene,g)
  const climate=Object.create(q),street=renderer&&streetFX(scene,g),rig=renderer&&driverRig(scene,g),surface={domElement:renderer?.domElement||document.getElementById('surface')},wheel=interactions(g,shop,surface,settings)
  const bays=renderer&&serviceBays(scene),phone=g.phone=handset(g,wheel,settings)
- const movement=walkInput(g,atlas,surface,settings)
- const shells=renderer&&skyShow(scene)
+ const movement=walkInput(g,atlas,surface,settings,mouseSteering)
+ const runsButton=document.querySelector('#hubOpen [data-key=night]')
+ const shells=renderer&&skyShow(scene),neon=renderer&&auroraLights(scene)
  const horizon=renderer&&createHorizon(scene),links=renderer&&cutwayScene(scene)
  const target=new T.WebGLRenderTarget(16,16),view=new T.Scene(),cam=new T.Camera()
  target.texture.colorSpace=T.SRGBColorSpace
  const u=screenPass(view,target),light=renderer&&cityLighting(scene,renderer,u)
+ const temporal=renderer&&temporalResolve(renderer,target,u)
  const radar=radarInk(),here={},shot=jumpShot()
  const screenMarker=new T.Vector3()
  const beacon=new T.Group()
@@ -124,9 +134,14 @@ export function createRoam(renderer,q,level,settings,initial){
     wheel.post()
  }
  function draw(t,m,q){
+   const msaa=settings.aa==='msaa'&&renderer.capabilities.maxSamples>=2&&!q.phone&&!q.memoryPressure?2:0
+   if(target.samples!==msaa){target.dispose();target.samples=msaa;temporal.reset()}
+   u.edgeAA.value=+(settings.aa!=='off'&&!msaa);u.contactLevel.value=settings.ao??2
    movement.update();phone.tick();u.photoTone.value=g.photo?(g.phoneTone||0):0;districtLight(g,u,q)
    const w=renderer.domElement.width,h=renderer.domElement.height
    if(g.room&&!g.wheelTrip){
+     g.resolveMode="Interior"
+     temporal.reset()
      target.setSize(Math.max(16,w*q.scale|0),Math.max(16,h*q.scale|0))
      renderer.info.reset();renderer.setRenderTarget(target);atlas.indoor(renderer,w,h,q)
      renderer.setRenderTarget(null)
@@ -139,12 +154,13 @@ export function createRoam(renderer,q,level,settings,initial){
    const aspect=w/h,seat=m===2,rev=m===3,wide=m===1
    mode=m;g.viewMode=m
    const dt=clamp(t-last,0,.09);last=t
+   const cut=g.cameraCut
    if(g.cameraCut){g.shotBlend=0;boomLimit=Infinity;g.cameraCut=false}
    jet+=((g.boosting?1:0)-jet)*(1-Math.exp(-dt*7))
    const look=!g.walking&&!rev&&!browsing&&!g.photo&&!wheel.orbit&&!g.director?.active
    const a=g.a+(look?g.lookYaw||0:0),dx=sin(a),dz=-cos(a)
    let d=seat?-.21:rev?2.8:wide?10.5:7.47
-   let height=seat?1.29:rev?1.82:wide?4.6:1.97
+   let height=(seat?1.29:rev?1.82:wide?4.6:1.97)+(settings.height||0)*(seat?.074:.51)
    // Only shorten for real occlusion. Retain the selected yaw and pitch.
    if(look&&!seat){
      const cache=g.surfaces.roadside(g.x,g.z)
@@ -161,11 +177,12 @@ export function createRoam(renderer,q,level,settings,initial){
    const landing=(!g.stable&&!g.walking&&!browsing)?(g.landingPulse||0):0
    const shake=g.stable?0:g.shake*.088+Math.min(.05,landing*.038)+(g.roughness||0)*Math.min(g.v/45,1)*.019
    if(!g.stable&&!seat&&!g.walking&&!browsing)height-=Math.min(.14,landing*.115)
-   camera.far=(g.x>6130&&g.x<10520&&abs(g.z)<7000)?1100:420
-   camera.fov=(seat?73:rev?59:wide?56:48)+Math.max(0,1.5-aspect)*30
+   camera.far=(g.x>6130&&g.x<21300&&abs(g.z)<7000)?1100:420
+   camera.fov=(seat?(settings.cockpitFov||73):rev?59:(settings.vehicleFov||48)+(wide?8:0))+Math.max(0,1.5-aspect)*30
    if(camera.far>900&&!seat&&!rev&&!g.walking&&!browsing)camera.fov+=5
    const blend=1-g.exit*g.exit*(3-2*g.exit)
    if(!seat&&!rev)d=3.55+(d-3.55)*blend
+   camera.far*=((settings.distanceScale??100)+(settings.extension||0)*.09)*.01
    camera.aspect=aspect
    if(preview&&!browsing)camera.clearViewOffset()
    camera.updateProjectionMatrix()
@@ -225,9 +242,17 @@ export function createRoam(renderer,q,level,settings,initial){
    shot(camera,g,dt,look&&!seat&&!g.stable&&settings.jumpCam&&!g.meet?.active&&g.mode==='Cruise'&&!g.activity?.active&&!g.radial)
    g.director?.camera(camera,t,aspect)
    if(g.wheelTrip)wheelView(camera,g,aspect)
+   if(g.impactPulse&&!g.stable&&!g.walking&&!browsing&&!g.director?.active&&!g.photo){
+     const h=g.impactPulse,age=(g.time-h.time)
+     if(age>=0&&age<.75){
+       const wave=Math.sin(age*30)*Math.exp(-age*7.8)
+       camera.rotateZ(wave*h.side*.054);camera.rotateX(wave*h.front*.043)
+       camera.translateZ(-h.intensity*wave*(seat?.06:.36))
+     }
+   }
    camera.updateMatrixWorld()
    g.cameraHeading=Math.atan2(-camera.matrixWorld.elements[8],camera.matrixWorld.elements[10])
-   beacon.visible=!browsing&&!g.photo&&!g.director?.active&&(g.activity?.active||g.mode==='Heist'&&g.phase!==1||g.mode==='Drag'&&!g.score)
+   beacon.visible=!browsing&&!g.photo&&!g.director?.active&&(g.activity?.active&&!g.activity.event.aurora||g.mode==='Heist'&&g.phase!==1||g.mode==='Drag'&&!g.score)
    if(g.mode==='Drag')beacon.position.set(-264,0,g.dragStart-402)
    else beacon.position.set(g.goalX,0,g.goalZ)
    mat.color.set(g.phase===2?lime:cyan);column.material.color.copy(mat.color)
@@ -237,15 +262,17 @@ export function createRoam(renderer,q,level,settings,initial){
    parks.update(g,camera,q);atlas.update(g,camera,q)
    stream.update(g,camera,q);meet.draw(t,q);street(camera,q);ambience(g,camera,q);contact(q)
    target.setSize(Math.max(16,w*q.scale|0),Math.max(16,h*q.scale|0))
-   shells(g,camera,q,target.width)
+   shells(g,camera,q,target.width);neon(g,q)
    projectScene(scene,cx,cz)
    if(g.shared)locateNames(g,camera)
    projectMarker(g.goalX,g.goalZ,screenMarker);screenMarker.y=5.2+sin(t*2)*.22;screenMarker.project(camera)
+   temporal.begin(g,camera,q,w,h,cut,dt,m)
    renderer.info.reset();light(camera,q,g,target.width,target.height)
    renderer.setRenderTarget(target);renderer.render(scene,camera);resetProjection();renderer.setRenderTarget(null)
    u.farPlane.value=camera.far;u.focus.value=browsing&&g.previewDriver&&g.portraitShot&&q.level?(g.portrait?4:3):(g.photo||g.director?.active)?g.director?.focus||0:0
    u.jet.value=jet;u.heat.value=g.capture;u.grade.value=+!!q.grade
    u.bloom.value=+!!q.bloom;u.px.value.set(1/target.width,1/target.height)
+   temporal.finish(g,camera,rig)
    renderer.render(view,cam)
    if(seat)cockpit.draw(renderer,g,t,aspect)
    // The lens shader adds one bead for about five streaks. Keep this
@@ -262,9 +289,8 @@ export function createRoam(renderer,q,level,settings,initial){
    }
  const passage=passageRadar()
  function hud(c,W,H,touch){
-   if(g.room){indoorRadar(c,g,W,H,touch);return}
+   if(g.room){if(settings.radar!=='off')indoorRadar(c,g,W,H,touch);return}
    if(g.room||g.garage||g.photo||g.director?.active||g.radial)return
-   if(g.walking&&!g.flat)plus(c,W,H)
    const compact=W<700||H<470,small=W<490,events=g.activity?.active||g.place>0||g.activity?.nearest>=0
    const s=clamp(Math.min(W/1080,H/650),small?.69:.76,1.37)
    c.save();c.scale(s,s)
@@ -275,7 +301,7 @@ export function createRoam(renderer,q,level,settings,initial){
    c.fillStyle=tint;c.fillRect(left,top+9,3,compact?43:57)
    const a=left+13
    if(g.mode!=='Heist'){
-     text(c,'VESPER   /   '+g.mode.toUpperCase()+'   •   '+g.drivers[g.driver].name.toUpperCase(),a,top+17,11,tint)
+     text(c,inRiver(g.x,g.z)?reachDistricts[reachIndex(g.x,g.z)].name.toUpperCase()+'   /   '+(g.walking?'AURORA':'J  ·  NIGHT RUNS'):'VESPER   /   '+g.mode.toUpperCase()+'   •   '+g.drivers[g.driver].name.toUpperCase(),a,top+17,11,tint)
      text(c,g.walking?'On foot   /   '+g.character.mode:g.vehicle.name,a,top+(compact?38:43),small?16:20,paper,'left',true)
      const status=g.walking?'Car   /   '+Math.round(Math.hypot(g.x-g.park.x,g.z-g.park.z))+' m':g.mode==='Drag'?(g.score?'FINISH  ':'402 M  /  ')+g.timer.toFixed(3)+' s':g.mode==='Drift'?Math.floor(g.score)+'   PTS':weatherName(g)+'    /    '+String(Math.floor(clockHour(g))).padStart(2,'0')+':'+String(Math.floor(clockHour(g)*60)%60).padStart(2,'0')+'   /   '+g.gearbox
      text(c,status,a,top+(compact?54:64),12,gray)
@@ -298,9 +324,16 @@ export function createRoam(renderer,q,level,settings,initial){
      box(c,x-32,y-43,64,21);text(c,Math.round(g.remain)+' m',x,y-28,13,tint,'center')
    }
    }
+   if(settings.mouseSteering&&!g.walking){
+     // Show the actual rack angle, including keyboard and gamepad overrides.
+     const mid=left+mw/2,y=top+(compact?60:74),half=mw*.46
+     c.fillStyle='#4d6375';c.fillRect(mid-half,y-1,2*half,2)
+     c.fillStyle=g.mouseSteerActive?cyan:gray
+     c.fillRect(mid,y-1,g.turn*half,2);c.fillRect(mid+g.turn*half-2,y-3,4,5)
+   }
    const road=abs(g.x)>410||abs(g.z)>410?'':abs(offset(g.x))<abs(offset(g.z))?streetNames[3+center(g.x)/pitch]:avenueNames[3+center(g.z)/pitch]
    const size=small?130:compact?136:177,y=touch?top+(compact?70:87)+(events?small?140:compact?86:97:0):h-size-left-14
-   if(!g.hideRadar){
+   if(!g.hideRadar&&settings.radar!=='off'){
    c.save();c.globalAlpha*=Math.min(1,(performance.now()-(g.streetAt??-500))/270)
    locate(g.x,g.z,here)
    const heading=g.northUp||g.flat?0:bearing(g.x,g.z,g.cameraHeading??g.a)
@@ -309,7 +342,7 @@ export function createRoam(renderer,q,level,settings,initial){
    c.save();c.translate(left+size*.5,y+size*.5)
    c.beginPath();c.rect(-size/2+4,-size/2+4,size-8,size-8);c.clip()
    c.rotate(-heading)
-   const range=radarRange,scale=(size-24)/(2*range)
+   const range=radarRange*(settings.radar==='expanded'?1.85:1),scale=(size-24)/(2*range)
    c.scale(scale,scale);c.translate(-here.x,-here.z)
    c.lineCap='round';c.lineJoin='round'
    cityLayer(c,here.x,here.z,range*1.62,scale,0)
@@ -357,8 +390,8 @@ export function createRoam(renderer,q,level,settings,initial){
        c.fillStyle=abs(angle)>7?amber:cyan;c.fillRect(center,bottom-83,clamp(angle*1.7,-61,61),3)
        c.fillStyle=paper;c.fillRect(center-1,bottom-85,2,7)
      }
-     text(c,String(Math.round(Math.hypot(g.speed,g.slide)*3.6)),w-left-61,bottom-26,39,paper,'right',true)
-     text(c,'KM/H',w-left-48,bottom-26,11,gray)
+     text(c,String(Math.round(Math.hypot(g.speed,g.slide)*(settings.units==="imperial"?2.23694:3.6))),w-left-61,bottom-26,39,paper,'right',true)
+     text(c,settings.units==='imperial'?'MPH':'KM/H',w-left-48,bottom-26,11,gray)
      text(c,g.gear||'N',w-left-47,bottom-42,17,amber,'left',true)
      c.fillStyle='#334465';c.fillRect(w-left-137,bottom-14,122,5)
      c.fillStyle=cyan;c.fillRect(w-left-137,bottom-14,g.boost*122,5)
@@ -388,18 +421,19 @@ export function createRoam(renderer,q,level,settings,initial){
      text(c,(g.tcs?'TCS   ':'')+(g.absOn?'ABS   ':'')+(g.stm?'STM   ':'')+(g.clutch?'CLUTCH':'')+(g.draft>.1?'DRAFT':''),x+11,y+72,12,amber)
    }
    if(g.alertTime>0){
-      box(c,w/2-160,h*.27-26,320,41)
-      text(c,g.alert,w/2,h*.27+1,17,g.phase===1?pink:paper,'center',true)
+      const alertY=h*.27,alertW=Math.min(w-16,Math.max(282,Math.min(476,g.alert.length*8+42)))
+      box(c,w/2-alertW*.5,alertY-26,alertW,41)
+      text(c,g.alert,w/2,alertY+1,Math.min(17,(alertW-14)/Math.max(1,g.alert.length*.53)),g.phase===1?pink:paper,'center',true)
    }else if(!touch&&!compact&&(g.walking||g.time<12)){
       box(c,w/2-225,h-57,450,32)
-      text(c,g.inputDevice==='pad'?(g.walking?'Left stick  Move   /   Right stick  Look   /   X  Run   /   B  Jump   /   R3  Enter':'Left stick  Steer   /   Triggers  Drive   /   Right stick  Look   /   R3  Exit   /   Y  View'):g.walking&&g.character.gripWall?'Climb   /   Move forward to climb   /   Shift   Faster   /   Ctrl   Drop':g.walking?'WASD  Move   /   ← →  '+(settings.arrowStrafe?'Move':'Turn')+'   /   '+(settings.hoverLook?'Mouse':'Drag')+'  Look   /   Home  Center   /   Shift  Run   /   Space  Jump   /   F  Enter':'WASD   Drive     /     S   Reverse     /     Space   Drift     /     Shift   Boost     /     C   View',w/2,h-36,11,paper,'center')
+      text(c,g.inputDevice==='pad'?(g.walking?'Left stick  Move   /   Right stick  Look   /   X  Run   /   B  Jump   /   R3  Enter':'Left stick  Steer   /   Triggers  Drive   /   Right stick  Look   /   R3  Exit   /   Y  View'):g.walking&&g.character.gripWall?'Climb   /   Move forward to climb   /   Shift   Faster   /   Ctrl   Drop':g.walking?'WASD  Move   /   ← →  '+(settings.arrowStrafe?'Move':'Turn')+'   /   '+(settings.hoverLook?'Mouse':'Drag')+'  Look   /   Home  Center   /   Shift  Run   /   Space  Jump   /   F  Enter':settings.mouseSteering?'Mouse  Steer   /   '+physical(settings.bindings,'KeyA')+' '+physical(settings.bindings,'KeyD')+'  Override   /   Right-drag  Look   /   Home  Center':settings.hoverLook?'WASD  Drive    /    Mouse  Look    /    Click  Lock or release    /    Home  Center    /    Shift  Boost':'WASD   Drive     /     S   Reverse     /     Space   Drift     /     Shift   Boost     /     C   View',w/2,h-36,11,paper,'center')
    }
    c.restore();meet.hud(c,W,H);cityHud(c,W,H,g,touch)
  }
- function dispose(){phone.dispose();dropStreetCanvas(g);g.activity?.dispose?.();movement.dispose();wheel.dispose();atlas.dispose();parks?.dispose();stream?.dispose();meet.dispose();shop.dispose();weather?.dispose();cockpit?.dispose();light?.dispose();target.dispose();disposeScenes(scene,view);disposeDriverViews();renderer?.renderLists.dispose()}
+ function dispose(){delete q.reconstruct;phone.dispose();dropStreetCanvas(g);g.activity?.dispose?.();movement.dispose();wheel.dispose();atlas.dispose();parks?.dispose();stream?.dispose();meet.dispose();shop.dispose();weather?.dispose();cockpit?.dispose();light?.dispose();temporal?.dispose();target.dispose();disposeScenes(scene,view);disposeDriverViews();renderer?.renderLists.dispose()}
  function padAction(k){
     if(k==='Jump'){if(g.walking)gesture(g,'jump');return}
     action(g,k,performance.now());shop.sync()
  }
- return {g,step,draw,planar,hud,dispose,padAction,get width(){return target.width},get height(){return target.height}}
+ return {g,step,draw,planar,hud,dispose,padAction,syncControls:shop.sync,get width(){return target.width},get height(){return target.height}}
 }

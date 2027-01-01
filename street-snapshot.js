@@ -10,7 +10,7 @@ const {min,max,round,abs,sin,cos,PI}=Math
 const stride=6,tau=2*PI,wheel=tau*.369
 const gaits=['Walk','Jog','Wait','Chat','Wave','Cross','Phone','Flee']
 const clamp=(n,l,h)=>max(l,min(h,n))
-const cm=n=>clamp(round(100*n),-1000000,1000000)|0
+const cm=n=>clamp(round(100*n),-2200000,2200000)|0
 const q=(n,scale,cap)=>clamp(round(n*scale),0,cap)|0
 const signed=(n,scale,half)=>clamp(round(n*scale),-half,half-1)&(2*half-1)
 const angle=n=>round(n*4096/tau)&4095
@@ -53,7 +53,7 @@ function valid(row,limit){
  if(!Array.isArray(row)||row.length>limit*stride||row.length%stride)return false
  for(let i=0;i<row.length;i++){
    const n=row[i]
-   if(n!==(n|0)||i%stride<2&&abs(n)>1000000)return false
+   if(n!==(n|0)||i%stride<2&&abs(n)>(i%stride?1000000:2200000))return false
  }
  return true
 }

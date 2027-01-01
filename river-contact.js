@@ -12,7 +12,7 @@ export function riverContact(hit,x,z,dx,dz){
  if(q.edge<=2.2){
    const deck=q.y+(q.edge>0?.135:0)
    if(deck>hit.floor+.5){hit.above=deck-.48;hit.top=deck}
-   if(q.id>3&&q.y-ground>1&&hit.y>=q.y-.6&&q.edge>-.4){
+   if(riverRoads()[q.id].bridge&&x<9350&&q.y-ground>1&&hit.y>=q.y-.6&&q.edge>-.4){
      const r=riverRoads()[q.id],p=riverSample(r,q.s,0,plane),u=cos(p.a),v=sin(p.a)
      const side=(x-p.x)*u+(z-p.z)*v>0?1:-1
      const step=(dx*u+dz*v)*side,rel=q.edge-2.05

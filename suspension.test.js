@@ -115,11 +115,11 @@ test('Head-on bumper sweeps average contacts and an oblique scrape keeps tangent
  assert.equal(travel(g,dt,0,0),true)
  const impact=g.bumperHit
  near(impact.x,0);near(impact.z,-3);near(impact.nz,1)
- near(g.z,-1.06)
+ near(g.z,-3+2.32*(.85+2.71*.048))
  g.x=1;g.z=-2
  assert.equal(travel(g,dt,0,0),true)
  assert.equal(g.bumperHit,impact)
- near(g.z,-1.06);near(g.x,1)
+ near(g.z,-3+2.32*(.85+2.71*.048));near(g.x,1)
 })
 
 test('A hard single-wheel kerb cannot leave a permanent diagonal load or steering bias',()=>{
@@ -143,7 +143,7 @@ test('Palm trunks cannot pass between bumper tracks and cars can steer past thei
    assert.equal(travel(g,dt,g.x,z-3.4),true)
    near(g.bumperHit.z,z-.135,.002)
    near(g.bumperHit.x,x,.002)
-   near(g.z,z-1.94-.135,.002)
+   near(g.z,z-2.32*(.85+2.71*.048)-.135,.002)
    const last=g.z
    g.z-=.3
    assert.equal(travel(g,dt,g.x,last),false)

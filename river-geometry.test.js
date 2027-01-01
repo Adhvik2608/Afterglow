@@ -23,7 +23,7 @@ test('Both carriageways clear the hills and meet the deck at every signal',()=>{
  }
 })
 test('River addresses, doors, outward normals, curb parking and roof landings agree',()=>{
- const lots=riverTowers(8110,0,9000),list=districtList(25),ids=new Map(list.map(p=>[p.id,p]))
+ const lots=riverTowers(13650,0,10000),list=districtList(25),ids=new Map(list.map(p=>[p.id,p]))
  const surfaces=new Surfaces()
  assert.ok(lots.length>1600)
  assert.equal(ids.size,lots.length)

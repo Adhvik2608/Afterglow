@@ -646,8 +646,9 @@ export const vtx=`
      float pressure=mix(front,rear,smoothstep(-1.4,1.4,position.z));
      float crush=pressure*smoothstep(.35,1.45,1.93-position.y);
      float end=smoothstep(1.12,2.42,abs(position.z));
-     local.z-=sign(position.z)*crush*end*(.36+.073*sin(position.x*9.));
-     local.x-=sign(position.x)*crush*.142*smoothstep(.52,1.12,abs(position.x));
+     float seam=sin(13.1*position.x+5.6*position.z)*sin(12.4*position.y);
+     local.z-=sign(position.z)*crush*end*(.49+.078*seam+.073*sin(position.x*9.));
+     local.x-=sign(position.x)*crush*(.196+.043*seam)*smoothstep(.52,1.12,abs(position.x));
      local.y+=crush*end*.094*sin(position.z*12.+position.x*5.);
    }
    #endif
@@ -667,8 +668,9 @@ export const vtx=`
    corners*=vec4(1.-back,1.-back,back,back);
    float crush=dot(bodyWear,corners)*smoothstep(.35,1.45,1.93-position.y);
    float end=smoothstep(1.12,2.42,abs(position.z));
-   local.z-=sign(position.z)*crush*end*(.36+.073*sin(position.x*9.));
-   local.x-=sign(position.x)*crush*.142*smoothstep(.52,1.12,abs(position.x));
+   float seam=sin(13.1*position.x+5.6*position.z)*sin(12.4*position.y);
+     local.z-=sign(position.z)*crush*end*(.49+.078*seam+.073*sin(position.x*9.));
+   local.x-=sign(position.x)*crush*(.196+.043*seam)*smoothstep(.52,1.12,abs(position.x));
    local.y+=crush*end*.094*sin(position.z*12.+position.x*5.);
    #endif
    vec4 v=instanceMatrix*vec4(local,1.);
@@ -1038,7 +1040,7 @@ export function fleet(scene,g){
   const car=g.walking?g.park:g
   playerMat.uniforms.roadFilm.value=g.dirt||0
   if(g.scuffs)playerMat.uniforms.scuffs.value.fromArray(g.scuffs)
-  playerMat.uniforms.weather.value.set(g.day,g.sunset,g.wetness??g.rain,Math.max(clamp((6650-Math.max(abs(car.x),abs(car.z)))*.01,0,1),clamp((9950-car.x)/170,0,1)*clamp((car.x-6860)/180,0,1)*clamp((6300-abs(car.z))/240,0,1)))
+  playerMat.uniforms.weather.value.set(g.day,g.sunset,g.wetness??g.rain,Math.max(clamp((6650-Math.max(abs(car.x),abs(car.z)))*.01,0,1),clamp((20700-car.x)/170,0,1)*clamp((car.x-6860)/180,0,1)*clamp((6300-abs(car.z))/240,0,1)))
   const fit=g.mods
   playerMat.uniforms.kit.value.set(fit?.finish??1,fit?.decal||0,fit?.wheels||0,fit?.aero||0)
   const dune=g.vehicle.shape==='dune',low=g.vehicle.shape==='hydraulic'

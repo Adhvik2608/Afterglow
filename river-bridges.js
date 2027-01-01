@@ -278,7 +278,7 @@ export function riverBridgeScene(scene){
  geom.setAttribute('coat',coat);geom.setAttribute('taper',taper);quad.setAttribute('glow',halos)
  beams.name='Aurora · bridge structures';glow.name='Aurora · bridge lanterns'
  for(const item of [beams,glow]){item.count=0;item.visible=false;item.frustumCulled=false;scene.add(item)}
- const crossings=riverRoads().slice(4).map(road=>{
+ const crossings=riverRoads().filter(road=>road.bridge).map(road=>{
    const p=riverSample(road,bridgeMid(road))
    return {road,data:null,silhouette:null,x:p.x,z:p.z,sphere:new T.Sphere(new T.Vector3(p.x,p.y+20,p.z),288)}
  })
